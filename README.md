@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.43.0
+**Appli Android : agir depuis la notification.** Chaque rappel a trois boutons : « ✓ Fait » (coche le rappel comme dans Thêta), « ⏰ Dans 10 min » et « ⏰ Dans 1 h » (une notification de plus, le rappel n'est pas modifié). Toucher la notification ouvre Thêta sur Jour, le rappel mis en évidence. Sans effet sur la version web.
+
 ## Nouveautés v3.42.0
 - **Rappels natifs (appli Android)** : les rappels sont programmés dans Android (30 prochains jours, 200 au plus) et sonnent appli fermée, sans Internet ni Google. Réglages › 🔔 Rappels de l'appli : sonneries, avance (0 à 30 min), heure des rappels sans heure (8 h par défaut, vide = aucune), test dans 1 minute, état des autorisations. Réglages `rapOn`, `rapLead`, `rapNoTime`, propres à chaque appareil. Aucun effet sur le web.
 

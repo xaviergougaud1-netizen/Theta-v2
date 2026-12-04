@@ -62,10 +62,10 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 - **Xavier** (liste à cocher sur le téléphone) : rappel dans 2 min appli fermée, écran verrouillé ; après un redémarrage du téléphone ; mode Ne pas déranger ; rappel quotidien le lendemain.
 
 ## Étape 2 · Agir depuis la notification (Sonnet)
-- [ ] Boutons de la notification : « ✓ Fait », « ⏰ Dans 10 min », « ⏰ Dans 1 h ».
-- [ ] « Fait » → même effet que cocher dans Thêta (`lastDone` ou `done`), enregistré, puis replanification. « Reporter » → une notification unique de plus, sans toucher au rappel.
-- [ ] Toucher la notification ouvre Thêta sur l'écran Jour, le rappel mis en évidence.
-- [ ] Vérifier qu'une action faite appli fermée est bien prise en compte à l'ouverture suivante (file d'actions en attente).
+- [x] Boutons de la notification : « ✓ Fait », « ⏰ Dans 10 min », « ⏰ Dans 1 h ».
+- [x] « Fait » → même effet que cocher dans Thêta (`lastDone` ou `done`), enregistré, puis replanification. « Reporter » → une notification unique de plus, sans toucher au rappel.
+- [x] Toucher la notification ouvre Thêta sur l'écran Jour, le rappel mis en évidence.
+- [x] Vérifier qu'une action faite appli fermée est bien prise en compte à l'ouverture suivante (file d'actions en attente).
 - **Tests** : actions simulées avec le faux plugin, sur un rappel unique et sur un rappel répété.
 
 ## Étape 3 · Passer ses données dans l'appli, et les mises à jour (Sonnet)

@@ -3,6 +3,7 @@
    Sur le web (github.io), ce fichier ne fait RIEN : il s'arrête dès la première ligne utile.
    Fonctions principales : planifier() (recalcule les 30 prochains jours), natifRegHtml() (section Réglages).
    Données lues : S.reminders, S.settings.rapOn / rapLead / rapNoTime (propres à l'appareil), view, sub.
+   Actions de la notification : « fait » coche le rappel, « p10 »/« p60 » reportent (notification unique, ids >= 1e9), toucher ouvre Jour.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -61,10 +62,38 @@
     return out.slice(0,MAXN).map(function(o){
       return {id:nid(o.r.id+'|'+o.day,used), title:'🔔 '+o.r.title,
         body:o.r.time?('Rappel de '+o.r.time):'Rappel du jour',
-        schedule:{at:o.at.toISOString(),allowWhileIdle:true}, channelId:CH, smallIcon:'ic_stat_theta',
+        schedule:{at:o.at.toISOString(),allowWhileIdle:true}, channelId:CH, smallIcon:'ic_stat_theta', actionTypeId:'RAPPEL',
         extra:{rid:o.r.id,day:o.day}};
     });
   }
+  /* ---------- Actions sur la notification : ✓ Fait · ⏰ 10 min · ⏰ 1 h ---------- */
+  function sid(key){ var h=5381; for(var i=0;i<key.length;i++) h=((h<<5)+h+key.charCodeAt(i))|0; return SNOOZE_MIN+1000+(Math.abs(h)%100000000); }
+  function reporter(ex,title,min){
+    return LN.schedule({notifications:[{id:sid(ex.rid+'|'+ex.day+'|'+Date.now()),title:title||'🔔 Rappel',body:'Rappel reporté',
+      schedule:{at:new Date(Date.now()+min*60000).toISOString(),allowWhileIdle:true},channelId:CH,smallIcon:'ic_stat_theta',actionTypeId:'RAPPEL',extra:ex}]});
+  }
+  function surligner(rid){
+    setTimeout(function(){
+      try{ var b=document.querySelector('[data-a="editRem"][data-id="'+rid+'"]'), it=b&&b.closest('.item');
+        if(it){it.scrollIntoView({block:'center'});it.style.outline='3px solid var(--accent,#2dd4bf)';setTimeout(function(){it.style.outline=''},4000)} }catch(e){}
+    },400);
+  }
+  function action(ev){
+    try{
+      var aid=ev&&ev.actionId, n=(ev&&ev.notification)||{}, ex=n.extra||{};
+      var r=(typeof S!=='undefined'&&S.reminders||[]).filter(function(x){return x.id===ex.rid})[0];
+      if(aid==='fait'){
+        if(r&&!remDone(r,ex.day)) A.toggleRem(r.id,{dataset:{v:ex.day}});
+        if(typeof toast==='function') toast('✓ Fait : '+(r?r.title:''));
+      }else if(aid==='p10'||aid==='p60'){
+        if(ex.rid) reporter(ex,n.title,aid==='p10'?10:60).then(function(){ if(typeof toast==='function') toast('⏰ Rappel reporté de '+(aid==='p10'?'10 min':'1 h')) });
+      }else{
+        if(typeof view!=='undefined'&&typeof render==='function'){view='jour';sub=null;render()}
+        if(ex.rid) surligner(ex.rid);
+      }
+    }catch(e){ ST.err='action : '+(e&&e.message||e) }
+  }
+  window.__natifAction=action;
   function signature(){
     var c=cfg();
     return JSON.stringify([c,today(),S.reminders.map(function(r){return [r.id,r.title,r.date,r.time,r.recur,r.days,r.done,r.lastDone]})]);
@@ -145,6 +174,8 @@
       var w=function(){var r=orig.apply(this,arguments);planifierBientot();return r}; w.__natif=1; window.save=w;
     }
     if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) planifierBientot() });
+    LN.registerActionTypes({types:[{id:'RAPPEL',actions:[{id:'fait',title:'✓ Fait'},{id:'p10',title:'⏰ Dans 10 min'},{id:'p60',title:'⏰ Dans 1 h'}]}]}).catch(function(){});
+    LN.addListener('localNotificationActionPerformed',action);
     canal().catch(function(){}); planifier(true);
   }
   window.addEventListener('load',function(){ setTimeout(brancher,1200) });
