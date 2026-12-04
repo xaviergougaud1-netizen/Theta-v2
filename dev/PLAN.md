@@ -51,13 +51,13 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 - **Xavier** : installer l'APK (autoriser « sources inconnues » pour le navigateur), ouvrir Thêta, tester le bouton Retour.
 
 ## Étape 1 · Rappels natifs (Sonnet)
-- [ ] `natif.js` : au démarrage de l'appli, demander la permission de notifier (Android 13+) et vérifier les **alarmes exactes** (Android 12+ ; sinon, bouton qui ouvre le réglage système).
-- [ ] Canal Android « Rappels » (son et vibration, importance haute).
-- [ ] `planifierRappels()` : pour les **30 prochains jours** (plafond 200 notifications), chaque rappel avec heure, non fait, dont `remOccurs(r, jour)` est vrai → une notification à `jour + heure − avance`. Identifiant entier stable tiré de `r.id + jour`. `allowWhileIdle: true`.
-- [ ] Rappels **sans heure** : une notification à l'heure choisie dans Réglages (par défaut 8 h 00), ou aucune.
-- [ ] Recalcul : à l'ouverture, au retour au premier plan, et après chaque `save()` qui touche `S.reminders` (accroche dans `save()`, retardée de 1 s pour regrouper).
-- [ ] Désactiver `checkReminders()` dans l'appli, pour ne pas notifier deux fois.
-- [ ] Réglages › 🔔 Rappels (section repliable, seulement dans l'appli) : activer, avance (0, 5, 10, 15 min), heure des rappels sans heure, « Tester dans 1 minute », état (permission, alarmes exactes, nombre de rappels planifiés), conseil batterie (« Ne pas optimiser Thêta »).
+- [x] `natif.js` : au démarrage de l'appli, demander la permission de notifier (Android 13+) et vérifier les **alarmes exactes** (Android 12+ ; sinon, bouton qui ouvre le réglage système).
+- [x] Canal Android « Rappels » (son et vibration, importance haute).
+- [x] `planifierRappels()` : pour les **30 prochains jours** (plafond 200 notifications), chaque rappel avec heure, non fait, dont `remOccurs(r, jour)` est vrai → une notification à `jour + heure − avance`. Identifiant entier stable tiré de `r.id + jour`. `allowWhileIdle: true`.
+- [x] Rappels **sans heure** : une notification à l'heure choisie dans Réglages (par défaut 8 h 00), ou aucune.
+- [x] Recalcul : à l'ouverture, au retour au premier plan, et après chaque `save()` qui touche `S.reminders` (accroche dans `save()`, retardée de 1 s pour regrouper).
+- [x] Désactiver `checkReminders()` dans l'appli, pour ne pas notifier deux fois.
+- [x] Réglages › 🔔 Rappels (section repliable, seulement dans l'appli) : activer, avance (0, 5, 10, 15 min), heure des rappels sans heure, « Tester dans 1 minute », état (permission, alarmes exactes, nombre de rappels planifiés), conseil batterie (« Ne pas optimiser Thêta »).
 - **Tests** : faux `window.Capacitor` dans Playwright qui enregistre les notifications planifiées. Cas : chaque type de répétition, rappel fait aujourd'hui, rappel supprimé, rappel modifié, changement d'heure (28/03/2027 et 31/10/2027), 0 rappel, plus de 200. Vérifier que le web ne planifie rien.
 - **Xavier** (liste à cocher sur le téléphone) : rappel dans 2 min appli fermée, écran verrouillé ; après un redémarrage du téléphone ; mode Ne pas déranger ; rappel quotidien le lendemain.
 
