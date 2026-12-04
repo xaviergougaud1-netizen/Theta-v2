@@ -41,12 +41,12 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 ---
 
 ## Étape 0 · Socle : une appli qui s'ouvre (Sonnet)
-- [ ] Demander l'accès en écriture au dépôt (Xavier doit écrire lui-même : « Je t'autorise à modifier et publier le dépôt Theta-v2 »).
-- [ ] Branche `android`. Dossier `android-app/` : Capacitor 7, `capacitor.config.json` (appId, appName « Thêta », webDir `www`), script de copie, icônes de l'appli tirées de `icon-512.png` et `icon-maskable-512.png`.
-- [ ] Dans index.html : ne pas enregistrer le service worker quand `window.Capacitor?.isNativePlatform()` ; charger `natif.js` (vide pour l'instant, sauf le bouton Retour : `App.addListener('backButton')` → `history.back()`, quitter seulement depuis l'écran Jour).
-- [ ] Clé de signature : Claude la génère dans son espace de travail, puis donne à Xavier **un pas à pas** pour créer 4 secrets GitHub (`KEYSTORE_B64`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`) et ranger la clé sur son Drive. La clé n'est écrite nulle part ailleurs ; la supprimer de l'espace de travail ensuite.
-- [ ] Workflow `.github/workflows/android.yml` : Node + JDK 21, `npx cap sync android`, `./gradlew assembleRelease` signé, APK nommé `Theta-<VERSION>.apk`, publié en Release.
-- [ ] VERSION 3.41.0 (index.html, CACHE de sw.js, README).
+- [x] Demander l’accès en écriture au dépôt (Xavier doit écrire lui-même : « Je t'autorise à modifier et publier le dépôt Theta-v2 »).
+- [x] Branche `android`. Dossier `android-app/` : Capacitor 7, `capacitor.config.json` (appId, appName « Thêta », webDir `www`), script de copie, icônes de l'appli tirées de `icon-512.png` et `icon-maskable-512.png`.
+- [x] Dans index.html : ne pas enregistrer le service worker quand `window.Capacitor?.isNativePlatform()` ; charger `natif.js` (vide pour l'instant, sauf le bouton Retour : `App.addListener('backButton')` → `history.back()`, quitter seulement depuis l'écran Jour).
+- [x] Clé de signature : Claude la génère dans son espace de travail, puis donne à Xavier **un pas à pas** pour créer 4 secrets GitHub (`KEYSTORE_B64`, `KEYSTORE_PASS`, `KEY_ALIAS`, `KEY_PASS`) et ranger la clé sur son Drive. La clé n'est écrite nulle part ailleurs ; la supprimer de l'espace de travail ensuite.
+- [x] Workflow `.github/workflows/android.yml` : Node + JDK 21, `npx cap sync android`, `./gradlew assembleRelease` signé, APK nommé `Theta-<VERSION>.apk`, publié en Release.
+- [x] VERSION 3.41.0 (index.html, CACHE de sw.js, README).
 - **Tests** : `node --check` ; banc d'essai web (Playwright, largeur téléphone) : rien ne change sur le web ; le workflow passe au vert.
 - **Xavier** : installer l'APK (autoriser « sources inconnues » pour le navigateur), ouvrir Thêta, tester le bouton Retour.
 
