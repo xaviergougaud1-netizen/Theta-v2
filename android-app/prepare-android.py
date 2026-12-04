@@ -66,7 +66,20 @@ if 'USE_EXACT_ALARM' not in mx:
     if '</manifest>' not in mx:
         sys.exit("AndroidManifest.xml inattendu")
     mx = mx.replace('</manifest>', perms + '</manifest>', 1)
-    open(mani, 'w', encoding='utf-8').write(mx)
+# Le plugin de connexion embarque le SDK Facebook : on coupe son démarrage automatique et ses statistiques,
+# et on retire l'identifiant publicitaire qu'il ajoute.
+if 'com.facebook.sdk.AutoInitEnabled' not in mx:
+    if 'xmlns:tools=' not in mx:
+        mx = mx.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android"',
+                        '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"', 1)
+    fb = ('        <meta-data android:name="com.facebook.sdk.AutoInitEnabled" android:value="false" />\n'
+          '        <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="false" />\n'
+          '        <meta-data android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled" android:value="false" />\n')
+    if '</application>' not in mx or 'xmlns:tools=' not in mx:
+        sys.exit("AndroidManifest.xml inattendu (Facebook)")
+    mx = mx.replace('</application>', fb + '    </application>', 1)
+    mx = mx.replace('</manifest>', '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />\n</manifest>', 1)
+open(mani, 'w', encoding='utf-8').write(mx)
 
 # Petite icône de notification : un Θ blanc sur fond transparent
 from PIL import ImageDraw
