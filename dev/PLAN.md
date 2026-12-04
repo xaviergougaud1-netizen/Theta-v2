@@ -77,12 +77,15 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 
 ## Étape 4 · Google dans l'appli (repasser sur Opus)
 Étape délicate : connexion, jetons, risque de doublons dans l'agenda.
-- [ ] Choisir et tester un plugin de connexion Google native qui rend un jeton d'accès (Agenda et Drive) ; créer le client OAuth Android (empreinte SHA-1 de la clé de l'étape 0) dans la console Google, avec un pas à pas pour Xavier.
-- [ ] Brancher ce jeton sur le `gTok` existant : la synchro (Agenda + Drive) marche ensuite sans changement.
-- [ ] Éviter le **double son** : réglage « Qui sonne pour les rappels ? » (l'appli Thêta, ou Google Agenda). Si c'est l'appli, les rappels envoyés à Google Agenda le sont sans alerte (`overrides: []`).
+- [x] Choisir et tester un plugin de connexion Google native qui rend un jeton d'accès (Agenda et Drive) ; créer le client OAuth Android (empreinte SHA-1 de la clé de l'étape 0) dans la console Google, avec un pas à pas pour Xavier.
+- [x] Brancher ce jeton sur le `gTok` existant : la synchro (Agenda + Drive) marche ensuite sans changement.
+- [x] Éviter le **double son** : réglage « Qui sonne pour les rappels ? » (l'appli Thêta, ou Google Agenda). Si c'est l'appli, les rappels envoyés à Google Agenda le sont sans alerte (`overrides: []`).
 - **Tests** : deux appareils simulés (appli et web) avec Drive factice ; rappel créé d'un côté, modifié de l'autre.
 
-## Étape 5 · Confort natif (Sonnet, au choix ensuite)
+##
+- Plugin retenu : `@capgo/capacitor-social-login` ~7.20 (mode online, MainActivity modifiée par prepare-android.py). Empreinte SHA-1 de la clé : `D9:71:C6:42:6A:AC:F1:2F:D9:25:BC:51:3B:D2:03:B4:FC:D4:E0:2D`.
+
+Étape 5 · Confort natif (Sonnet, au choix ensuite)
 - [ ] Partager vers Thêta depuis une autre appli (intent Android, remplace le `share_target`).
 - [ ] Dictée 🎙️ fiable (la reconnaissance vocale du navigateur marche mal dans l'appli : plugin natif).
 - [ ] Raccourcis de l'icône (Nouvelle tâche, Note…) et écran qui reste allumé si besoin.

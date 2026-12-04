@@ -81,4 +81,36 @@ for d, s in [('mdpi', 24), ('hdpi', 36), ('xhdpi', 48), ('xxhdpi', 72), ('xxxhdp
     os.makedirs(folder, exist_ok=True)
     im.resize((s, s), Image.LANCZOS).save(os.path.join(folder, 'ic_stat_theta.png'))
 
+
+# Connexion Google native (plugin SocialLogin) : MainActivity doit transmettre la réponse de Google au plugin
+ma = os.path.join(here, 'android', 'app', 'src', 'main', 'java', 'fr', 'xaviergougaud', 'theta', 'MainActivity.java')
+if not os.path.exists(ma):
+    sys.exit("MainActivity.java introuvable")
+open(ma, 'w', encoding='utf-8').write("""package fr.xaviergougaud.theta;
+
+import android.content.Intent;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginHandle;
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
+
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+            PluginHandle h = getBridge().getPlugin("SocialLogin");
+            if (h == null) return;
+            Plugin p = h.getInstance();
+            if (p instanceof SocialLoginPlugin) ((SocialLoginPlugin) p).handleGoogleLoginIntent(requestCode, data);
+        }
+    }
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
+}
+""")
+
 print(f"Prêt : version {name} (code {code}), signature, icônes (fond #%02X%02X%02X)" % bg)

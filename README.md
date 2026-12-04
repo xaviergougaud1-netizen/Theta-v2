@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.45.0
+**Appli Android : Google dans l'appli.** La connexion à Google (Agenda et Drive) passe par la fenêtre de compte d'Android (plugin `@capgo/capacitor-social-login`), puisque Google refuse sa fenêtre web dans une appli. La synchro Agenda + Drive fonctionne ensuite comme sur le web, et la session est renouvelée au retour dans l'appli. Nouveau réglage « Qui sonne pour les rappels ? » (Thêta, Google Agenda ou les deux), partagé entre appareils : « Thêta seulement » envoie les rappels à Google Agenda sans alerte, pour éviter la double sonnerie. Prérequis : un identifiant OAuth « Android » (paquet `fr.xaviergougaud.theta` + empreinte SHA-1 de la clé) dans le même projet Google Cloud que l'identifiant web.
+
 ## Nouveautés v3.44.0
 **Appli Android : tes données et les mises à jour.** Au premier lancement, un écran propose de récupérer la sauvegarde `.json` exportée depuis la version web (ou de commencer à vide). « Exporter » ouvre la feuille de partage d'Android (Drive, Fichiers, e-mail…), l'export PDF des notes est masqué dans l'appli. Une fois par jour, Thêta regarde s'il existe une nouvelle version de l'APK et affiche un bandeau « Télécharger ». L'appli et la version web ne se synchronisent pas encore (étape 4).
 

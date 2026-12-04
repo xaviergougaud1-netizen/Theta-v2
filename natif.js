@@ -4,6 +4,7 @@
    Fonctions principales : planifier() (recalcule les 30 prochains jours), natifRegHtml() (section Réglages).
    Données lues : S.reminders, S.settings.rapOn / rapLead / rapNoTime (propres à l'appareil), view, sub.
    Actions de la notification : « fait » coche le rappel, « p10 »/« p60 » reportent (notification unique, ids >= 1e9), toucher ouvre Jour.
+   Google : natifGoogleToken() remplace la fenêtre Google du web (plugin SocialLogin) ; rapWho = qui sonne (synchronisé).
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -87,6 +88,46 @@
     premierLancement(); verifierMaj();
   },1500) });
 
+  /* ---------- Google : connexion native (le navigateur intégré est refusé par Google) ---------- */
+  var SL=P.SocialLogin, gInit='';
+  function gScopes(){ return (typeof SCOPES==='string'?SCOPES:'').split(' ').filter(Boolean) }
+  function gMsg(e){
+    var m=String(e&&e.message||e||'');
+    if(/cancel|annul|\b16\b/i.test(m)) return 'Connexion annulée';
+    if(/28444|developer console|\b10\b|DEVELOPER_ERROR/i.test(m)) return 'Google refuse l\'appli : ajoute l\'identifiant « Android » (empreinte SHA-1) dans la console Google';
+    if(/No credentials|NoCredential/i.test(m)) return 'Aucun compte Google sur ce téléphone';
+    return 'Google : '+m;
+  }
+  window.natifGoogleToken=function(interactive){
+    if(!SL) return Promise.reject(new Error('Connexion Google indisponible dans cette version'));
+    if(!interactive) return Promise.reject(new Error('auth'));
+    var cid=((typeof S!=='undefined'&&S.settings.clientId)||'').trim();
+    if(!cid) return Promise.reject(new Error('Renseignez l\'identifiant client dans Plus › Google Agenda'));
+    var deja=false; try{deja=localStorage.getItem('theta_natif_g')==='1'}catch(e){}
+    return (gInit===cid?Promise.resolve():SL.initialize({google:{webClientId:cid,mode:'online'}}).then(function(){gInit=cid}))
+      .then(function(){ return SL.login({provider:'google',options:{scopes:gScopes(),style:deja?'bottom':'standard',filterByAuthorizedAccounts:deja,autoSelectEnabled:deja}}) })
+      .then(function(res){
+        var r=(res&&res.result)||{}, t=r.accessToken&&r.accessToken.token;
+        if(!t) throw new Error('pas de jeton reçu');
+        try{localStorage.setItem('theta_natif_g','1')}catch(e){}
+        if(r.profile&&r.profile.email&&!S.settings.gEmail) S.settings.gEmail=r.profile.email;
+        return {t:t,exp:Date.now()+50*60000,scope:gScopes().join(' ')};
+      },function(e){ throw new Error(gMsg(e)) })
+      .catch(function(e){ throw (e&&/^(Google|Connexion|Aucun|Renseignez)/.test(e.message))?e:new Error(gMsg(e)) });
+  };
+  window.natifGoogleLogout=function(){ try{localStorage.removeItem('theta_natif_g')}catch(e){} if(SL) SL.logout({provider:'google'}).catch(function(){}) };
+  /* Au retour dans l'appli : session Google expirée → la renouveler (au plus toutes les 10 min) */
+  var gRenewAt=0;
+  function gRenouveler(){
+    try{
+      var st=S.settings; if(localStorage.getItem('theta_natif_g')!=='1'||st.autoRenew===false||!st.clientId||!st.autoSync||!navigator.onLine) return;
+      if(typeof gTok!=='undefined'&&gTok&&gTok.exp-Date.now()>5*60e3) return;
+      if(Date.now()-gRenewAt<10*60e3) return; gRenewAt=Date.now();
+      getToken(true,true).then(function(){return sync(false)}).catch(function(){});
+    }catch(e){}
+  }
+  if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) setTimeout(gRenouveler,800) });
+
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;
   var CH='rappels', MAXN=200, DAYS=30, SNOOZE_MIN=1e9;   // ids >= 1e9 : réservés (test, reports)
@@ -94,7 +135,7 @@
 
   function cfg(){
     var s=(typeof S!=='undefined'&&S.settings)||{};
-    return {on:s.rapOn!==false, lead:Math.max(0,+s.rapLead||0), notime:s.rapNoTime===undefined?'08:00':(s.rapNoTime||'')};
+    return {on:s.rapOn!==false&&s.rapWho!=='google', who:s.rapWho||'', lead:Math.max(0,+s.rapLead||0), notime:s.rapNoTime===undefined?'08:00':(s.rapNoTime||'')};
   }
   function nid(key,used){
     var h=5381; for(var i=0;i<key.length;i++) h=((h<<5)+h+key.charCodeAt(i))|0;
@@ -205,6 +246,8 @@
     return '<div class="sec">🔔 Rappels de l\'appli</div><div class="card">'+
       '<div class="small muted">Thêta programme tes rappels dans Android : ils sonnent même appli fermée, sans Internet ni Google. Ces réglages sont propres à ce téléphone.</div>'+
       '<div class="srow"><div class="grow">Rappels sonores<div class="small muted">Désactive pour couper toutes les sonneries de l\'appli</div></div><input type="checkbox" class="sw" data-c="setting" data-f="rapOn" '+(c.on?'checked':'')+'></div>'+
+      '<label class="fld"><span>Qui sonne pour les rappels ?</span><select data-c="setting" data-f="rapWho">'+[['','Les deux (Thêta et Google Agenda)'],['theta','Thêta seulement (conseillé)'],['google','Google Agenda seulement']].map(function(o){return '<option value="'+o[0]+'" '+(c.who===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
+      '<div class="small muted">Si tes rappels sont aussi envoyés à Google Agenda, le téléphone peut sonner deux fois. « Thêta seulement » les garde dans l\'agenda, mais sans alerte. Ce choix vaut pour tous tes appareils.</div>'+
       '<label class="fld"><span>Avance</span><select data-c="setting" data-f="rapLead">'+LEADS.map(function(l){return '<option value="'+l[0]+'" '+(c.lead===l[0]?'selected':'')+'>'+l[1]+'</option>'}).join('')+'</select></label>'+
       '<label class="fld"><span>Rappels sans heure</span><input type="time" data-c="setting" data-f="rapNoTime" value="'+e(c.notime)+'"></label>'+
       '<div class="small muted">Un rappel sans heure sonne à cette heure-là. Efface l\'heure pour qu\'il ne sonne pas.</div>'+
@@ -237,8 +280,10 @@
       var w=function(){var r=orig.apply(this,arguments);planifierBientot();return r}; w.__natif=1; window.save=w;
     }
     if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) planifierBientot() });
-    LN.registerActionTypes({types:[{id:'RAPPEL',actions:[{id:'fait',title:'✓ Fait'},{id:'p10',title:'⏰ Dans 10 min'},{id:'p60',title:'⏰ Dans 1 h'}]}]}).catch(function(){});
-    LN.addListener('localNotificationActionPerformed',action);
+    try{
+      LN.registerActionTypes({types:[{id:'RAPPEL',actions:[{id:'fait',title:'✓ Fait'},{id:'p10',title:'⏰ Dans 10 min'},{id:'p60',title:'⏰ Dans 1 h'}]}]}).catch(function(){});
+      LN.addListener('localNotificationActionPerformed',action);
+    }catch(e){}
     canal().catch(function(){}); planifier(true);
   }
   window.addEventListener('load',function(){ setTimeout(brancher,1200) });

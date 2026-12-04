@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.44.0';
+const VERSION='3.45.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -1493,7 +1493,7 @@ SUBS.reglages=()=>{
   html+=sec('Organisation de la journée')+`<div class="card"><div class="srow"><div class="grow">Agenda jour compact<div class="small muted">Affiche davantage d'heures à l'écran sur l'accueil</div></div><input type="checkbox" class="sw" data-c="setting" data-f="homeCompact" ${s.homeCompact!==false?'checked':''}></div><div class="srow"><div class="grow">💡 Suggestions dans les créneaux libres<div class="small muted">Propose sur l'écran Jour un horaire pour les tâches sans heure</div></div><input type="checkbox" class="sw" data-c="setting" data-f="daySug" ${s.daySug!==false?'checked':''}></div><label class="fld"><span>Vacances scolaires affichées dans l'agenda</span><select data-c="setting" data-f="zone">${[['','Ne pas afficher'],['Zone A','Zone A'],['Zone B','Zone B'],['Zone C','Zone C'],['Corse','Corse']].map(([v,l])=>`<option value="${v}" ${s.zone===v?'selected':''}>${l}</option>`).join('')}</select></label><div class="row2"><label class="fld"><span>Début de journée</span><input type="time" data-c="setting" data-f="dayStart" value="${s.dayStart}"></label><label class="fld"><span>Fin de journée</span><input type="time" data-c="setting" data-f="dayEnd" value="${s.dayEnd}"></label></div><label class="fld"><span>Durée par défaut d'une tâche</span><select data-c="setting" data-f="defaultDuration">${[15,30,45,60,90,120].map(v=>`<option value="${v}" ${+s.defaultDuration===v?'selected':''}>${fmtDur(v)}</option>`).join('')}</select></label></div>`;
   if(window.THETA_NATIVE&&window.natifRegHtml) html+=natifRegHtml(s);
   html+=sec('Synchronisation & notifications')+`<div class="card"><button class="srow" style="width:100%;background:none;border:0;text-align:left;padding:10px 0" data-a="goSub" data-id="google"><span class="grow">🔗 Google Agenda</span><span class="muted">${s.clientId?(tokValid()?'Connecté':'Configuré'):'À configurer'} →</span></button>${window.THETA_NATIVE?'':`<div class="srow"><span class="grow">🔔 Notifications des rappels<div class="small muted">Affichées quand l'app est ouverte ou en arrière-plan récent</div></span>${'Notification' in window?(s.notif&&Notification.permission==='granted'?'<span class="tag ok">Activées</span>':'<button class="btn sm primary" data-a="notifOn">Activer</button>'):'<span class="small muted">Non disponible</span>'}</div>`}</div>`;
-  html+=sec('Sauvegarde')+`<div class="card"><div class="small muted">Vos données restent sur ce téléphone. Exportez-les régulièrement (fichier .json avec images) pour ne rien perdre.${s.lastBackup?' Dernier export : '+fmtDate(iso(new Date(s.lastBackup)))+'.':''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-a="export">💾 Exporter</button><button class="btn ghost" data-a="import">📂 Importer</button></div>${window.THETA_NATIVE?'<div class="small muted" style="margin-top:10px">⚠️ Pour l\'instant, cette appli et la version web ne se synchronisent pas : pour passer des données de l\'une à l\'autre, exporte puis importe. « Exporter » ouvre la feuille de partage d\'Android (Drive, Enregistrer dans Fichiers, e-mail…).</div>':''}<div class="small muted" id="usage" style="margin-top:10px"></div></div>`;
+  html+=sec('Sauvegarde')+`<div class="card"><div class="small muted">Vos données restent sur ce téléphone. Exportez-les régulièrement (fichier .json avec images) pour ne rien perdre.${s.lastBackup?' Dernier export : '+fmtDate(iso(new Date(s.lastBackup)))+'.':''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-a="export">💾 Exporter</button><button class="btn ghost" data-a="import">📂 Importer</button></div>${window.THETA_NATIVE?'<div class="small muted" style="margin-top:10px">🔗 Pour que cette appli et la version web partagent les mêmes données, connecte-toi à Google (Plus › Google Agenda) et garde « Synchroniser toutes mes données » activé, des deux côtés. « Exporter » ouvre la feuille de partage d\'Android (Drive, Enregistrer dans Fichiers, e-mail…).</div>':''}<div class="small muted" id="usage" style="margin-top:10px"></div></div>`;
   html+=sec('⚠️ Zone sensible')+`<div class="card"><button class="btn ghost danger" data-a="resetAll">Tout effacer et repartir de zéro</button></div><p class="small muted" style="text-align:center;margin-top:18px">Thêta ${VERSION} · 100 % local, hors ligne</p>`;
   return {title:'Réglages',html,after(){ accordion('reg'); window.natifAfter&&window.natifAfter(); sortable($('#tabOrder'),'.tabtile',ids=>{S.settings.tabOrder=ids;save();render()}); Object.keys(FONTS).forEach(loadFont); if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{const el=$('#usage');if(el)el.textContent=`Espace utilisé : ${(e.usage/1048576).toFixed(1)} Mo sur ${(e.quota/1073741824).toFixed(1)} Go disponibles`}).catch(()=>{}) }};
 };
@@ -2037,6 +2037,7 @@ function loadGIS(){
 }
 function getToken(interactive,force){
   if(!force&&tokValid()) return Promise.resolve(gTok.t);
+  if(window.natifGoogleToken) return natifGoogleToken(interactive).then(g=>{gTok=g;try{localStorage.setItem('theta_v2_gtok',JSON.stringify(gTok))}catch(e){}return gTok.t});
   if(!interactive) return Promise.reject(new Error('auth'));
   const cid=S.settings.clientId.trim();
   if(!cid) return Promise.reject(new Error('Renseignez l\'identifiant client dans Plus › Google Agenda'));
@@ -2093,7 +2094,7 @@ function gTaskBody(x){
 function gRemBody(r){
   const st=validHM(r.time)?r.time:(S.settings.dayStart||'08:00'), d=validD(firstOcc(r))?firstOcc(r):today();
   const b={summary:'🔔 '+r.title,description:'Rappel Thêta',start:gTime(d,st),end:gTime(d,fromMin(Math.min(toMin(st)+15,1439))),transparency:'transparent',
-    reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]},extendedProperties:{private:{moType:'reminder',moId:r.id}}};
+    reminders:{useDefault:false,overrides:S.settings.rapWho==='theta'?[]:[{method:'popup',minutes:0}]},extendedProperties:{private:{moType:'reminder',moId:r.id}}};
   const rr=rrule(r); if(rr) b.recurrence=[rr];
   return b;
 }
@@ -2237,7 +2238,7 @@ async function gfetch(url,opt={}){
 /* ---- Synchro des données entre appareils (fichier partagé sur Google Drive) ---- */
 const SYNC_NAME='Thêta - synchro.json';
 const SYNC_COLLS=['tasks','events','items','notes','reminders','habits','ideas','loans','folders'];
-const SYNC_PREFS=['classDays','classStart','classEnd','lunchFree','lunchStart','lunchEnd','directionDays','dechargeKw','zone','dayStart','dayEnd','defaultDuration','badges'];
+const SYNC_PREFS=['classDays','classStart','classEnd','lunchFree','lunchStart','lunchEnd','directionDays','dechargeKw','zone','dayStart','dayEnd','defaultDuration','badges','rapWho'];
 const SKIP_KEYS=new Set(['updatedAt','sync','syncErr','gUpdated']);
 const recKey=r=>JSON.stringify(r,(k,v)=>SKIP_KEYS.has(k)?undefined:v);
 const prefPick=()=>{const o={};SYNC_PREFS.forEach(k=>o[k]=S.settings[k]);o.loanPlaces=S.loanPlaces;return o};
@@ -2794,7 +2795,7 @@ const A={
   tabMove(id,el){ const i=+id, j=i+(+el.dataset.v), o=S.settings.tabOrder; if(j<0||j>=o.length) return; [o[i],o[j]]=[o[j],o[i]]; save(); render(); },
   async gConnect(){ try{ await getToken(true); await loadCalendars(); toast('🟢 Connecté à Google'); render(); sync(false); }catch(e){ toast('⚠️ '+e.message); } },
   async gReloadCals(){ try{ await getToken(true); await loadCalendars(); render(); toast('Liste des agendas actualisée'); }catch(e){ toast('⚠️ '+e.message); } },
-  gLogout(){ try{ if(gTok&&window.google&&google.accounts) google.accounts.oauth2.revoke(gTok.t,()=>{}); }catch(e){} gTok=null; localStorage.removeItem('theta_v2_gtok'); render(); toast('Déconnecté de Google'); },
+  gLogout(){ window.natifGoogleLogout&&natifGoogleLogout(); try{ if(gTok&&window.google&&google.accounts) google.accounts.oauth2.revoke(gTok.t,()=>{}); }catch(e){} gTok=null; localStorage.removeItem('theta_v2_gtok'); render(); toast('Déconnecté de Google'); },
   async gDriveAuth(){ try{ gTok=null; localStorage.removeItem('theta_v2_gtok'); await getToken(true); render(); if(hasDrive()){ await driveBackup(); render(); toast('☁️ Sauvegarde Drive activée'); } else toast('Accès Drive non accordé : cochez la case Drive dans la fenêtre Google'); }catch(e){ toast('⚠️ '+e.message); } },
   async driveNow(){ try{ toast('☁️ Sauvegarde en cours…'); await driveBackup(); render(); toast('☁️ Sauvegardé sur Google Drive'); }catch(e){ toast('⚠️ '+e.message); } },
   async driveRestore(){ try{ await getToken(true); await driveRestore(); }catch(e){ toast('⚠️ Restauration : '+e.message); } },
@@ -2851,7 +2852,7 @@ const C={
     if(f==='mapsKey'){ mapsP=null; }
     if(f==='font'||f==='compactTasks'){ render(); }
     if(f==='clientId'){ tokenClient=null; if(el.value.trim()) loadGIS().catch(()=>{}); render(); }
-    if(f==='pushReminders'){ S.reminders.forEach(r=>{ if(r.gid||(remG(r)&&!(r.recur==='none'&&r.done))) r.sync='pending'; }); save(); queueSync(); }
+    if(f==='pushReminders'||f==='rapWho'){ S.reminders.forEach(r=>{ if(r.gid||(remG(r)&&!(r.recur==='none'&&r.done))) r.sync='pending'; }); save(); queueSync(); }
     if(f==='pushTasks'){ S.tasks.forEach(x=>{ if(x.date&&!x.noSync&&(S.settings.pushTasks||x.gid)) x.sync='pending'; }); save(); queueSync(); }
   },
   calImport(el){ const c=S.settings.calendars.find(c=>c.id===el.dataset.id); if(!c) return; c.import=el.checked; S.settings.lastFullSync=0; if(!el.checked){ S.events=S.events.filter(e=>!(e.calId===c.id&&e.source==='google'&&e.sync!=='pending')); } save(); },
@@ -3040,7 +3041,7 @@ function init(){
   }
   if(/[?&]v=/.test(location.search)) history.replaceState(null,'',location.pathname);
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-  if(S.settings.clientId&&navigator.onLine) loadGIS().catch(()=>{});
+  if(S.settings.clientId&&navigator.onLine&&!window.THETA_NATIVE) loadGIS().catch(()=>{});
   setInterval(checkReminders,30000); checkReminders();
   if(tokValid()&&S.settings.autoSync) setTimeout(()=>sync(false),1200);
   // Vérifie les nouveautés toutes les 2 min 30 tant que Thêta est ouverte
