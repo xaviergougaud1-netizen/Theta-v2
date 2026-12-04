@@ -1,0 +1,75 @@
+name: Appli Android (APK)
+
+# Fabrique l'APK de Thêta à chaque envoi sur la branche « android », et le publie
+# dans « Releases » (à télécharger sur le téléphone).
+on:
+  push:
+    branches: [android]
+    paths: ['index.html', 'natif.js', 'manifest.json', '*.png', 'android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les secrets de signature
+        env:
+          K: ${{ secrets.KEYSTORE_B64 }}
+          P: ${{ secrets.KEYSTORE_PASS }}
+          A: ${{ secrets.KEY_ALIAS }}
+          Q: ${{ secrets.KEY_PASS }}
+        run: |
+          for v in K P A Q; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant (KEYSTORE_B64, KEYSTORE_PASS, KEY_ALIAS ou KEY_PASS). Voir le pas à pas."; exit 1; fi
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Préparer le projet Android
+        working-directory: android-app
+        run: |
+          pip install pillow
+          sh copy-web.sh
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          python3 prepare-android.py
+
+      - name: Construire l'APK signé
+        working-directory: android-app/android
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/android-app/release.keystore
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$KEYSTORE_FILE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          rm -f "$KEYSTORE_FILE"
+
+      - name: Publier dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -o "const VERSION='[^']*'" index.html | cut -d"'" -f2)
+          APK=$(ls android-app/android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "Theta-$V.apk"
+          TAG="android-v$V"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Thêta $V (Android)" --notes "APK de Thêta $V. Télécharge Theta-$V.apk sur le téléphone, puis ouvre-le pour installer."
+          gh release upload "$TAG" "Theta-$V.apk" --clobber

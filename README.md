@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.41.0
+- **Appli Android (socle)** : dossier `android-app/` (Capacitor) et `natif.js`. L'APK est fabriqué par GitHub Actions (branche `android`) et publié dans Releases. Le bouton Retour d'Android revient à l'écran précédent, puis quitte depuis Jour. Rien ne change sur le web. Plan : `dev/PLAN.md`.
+
 ## Nouveautés v3.40.1
 - **Synchro depuis un ordinateur** : la session Google (1 h) se renouvelle maintenant au clic de souris sur la barre d'onglets (avant, seul le toucher au doigt marchait : à la souris, le navigateur bloquait la fenêtre Google, et Thêta abandonnait jusqu'au rechargement). Bandeau « 🟡 Synchro en pause » sur l'écran Jour quand la session est expirée, ou quand l'accès Drive manque (notes et tâches sans date ne passent que par Drive) ; un clic relance la synchro.
 
