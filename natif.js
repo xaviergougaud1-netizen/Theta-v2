@@ -1,17 +1,19 @@
 /* natif.js · Thêta · fonctions propres à l'appli Android (Capacitor)
-   Rôle : bouton Retour d'Android, et (étapes suivantes) rappels natifs, partage, dictée.
-   Sur le web (github.io), ce fichier ne fait RIEN : il s'arrête dès la première ligne.
-   Données lues et écrites : view, sub (navigation de Thêta, aucune donnée enregistrée). */
+   Rôle : bouton Retour d'Android ; rappels natifs (notifications programmées qui sonnent appli fermée).
+   Sur le web (github.io), ce fichier ne fait RIEN : il s'arrête dès la première ligne utile.
+   Fonctions principales : planifier() (recalcule les 30 prochains jours), natifRegHtml() (section Réglages).
+   Données lues : S.reminders, S.settings.rapOn / rapLead / rapNoTime (propres à l'appareil), view, sub.
+   Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
   var C=window.Capacitor;
   if(!(C&&C.isNativePlatform&&C.isNativePlatform())) return;
   window.THETA_NATIVE=true;
   document.documentElement.classList.add('native');
-  var App=C.Plugins&&C.Plugins.App;
-  if(!App) return;
-  /* Bouton Retour : revient à l'écran précédent ; depuis Jour, quitte l'appli. */
-  App.addListener('backButton',function(ev){
+  var P=C.Plugins||{}, App=P.App, LN=P.LocalNotifications;
+
+  /* ---------- Bouton Retour : écran précédent ; depuis Jour, quitte l'appli ---------- */
+  if(App) App.addListener('backButton',function(ev){
     try{
       if(ev&&ev.canGoBack){history.back();return}
       var bb=document.getElementById('backBtn');
@@ -20,4 +22,131 @@
     }catch(e){}
     App.exitApp();
   });
+
+  /* ---------- Rappels natifs ---------- */
+  if(!LN) return;
+  var CH='rappels', MAXN=200, DAYS=30, SNOOZE_MIN=1e9;   // ids >= 1e9 : réservés (test, reports)
+  var ST={perm:'?',exact:'?',n:0,err:''}, busy=false, again=false, lastSig='', tmr=null, chanOk=false;
+
+  function cfg(){
+    var s=(typeof S!=='undefined'&&S.settings)||{};
+    return {on:s.rapOn!==false, lead:Math.max(0,+s.rapLead||0), notime:s.rapNoTime===undefined?'08:00':(s.rapNoTime||'')};
+  }
+  function nid(key,used){
+    var h=5381; for(var i=0;i<key.length;i++) h=((h<<5)+h+key.charCodeAt(i))|0;
+    var n=(Math.abs(h)%900000000)+1; while(used[n]) n=n%900000000+1; used[n]=1; return n;
+  }
+  function atOf(day,hm,lead){
+    var d=parseD(day), p=String(hm).split(':'); d.setHours(+p[0]||0,+p[1]||0,0,0);
+    return new Date(d.getTime()-lead*60000);
+  }
+  /* La liste des notifications à programmer (fonction pure : testable) */
+  function calculer(now){
+    var c=cfg(), out=[], used={}, t0=today();
+    if(!c.on) return out;
+    for(var i=0;i<=DAYS;i++){
+      var day=addDays(t0,i);
+      for(var k=0;k<S.reminders.length;k++){
+        var r=S.reminders[k], rc=r.recur||'none';
+        if(!remOccurs(r,day)) continue;
+        if(rc==='none'&&r.done) continue;
+        if(day===t0&&remDone(r,day)) continue;
+        var hm=r.time||c.notime; if(!hm) continue;
+        var at=atOf(day,hm,r.time?c.lead:0);
+        if(at.getTime()<now+10000) continue;
+        out.push({at:at,r:r,day:day});
+      }
+    }
+    out.sort(function(a,b){return a.at-b.at});
+    return out.slice(0,MAXN).map(function(o){
+      return {id:nid(o.r.id+'|'+o.day,used), title:'🔔 '+o.r.title,
+        body:o.r.time?('Rappel de '+o.r.time):'Rappel du jour',
+        schedule:{at:o.at.toISOString(),allowWhileIdle:true}, channelId:CH, smallIcon:'ic_stat_theta',
+        extra:{rid:o.r.id,day:o.day}};
+    });
+  }
+  function signature(){
+    var c=cfg();
+    return JSON.stringify([c,today(),S.reminders.map(function(r){return [r.id,r.title,r.date,r.time,r.recur,r.days,r.done,r.lastDone]})]);
+  }
+  async function canal(){
+    if(chanOk) return;
+    await LN.createChannel({id:CH,name:'Rappels',description:'Rappels de Thêta',importance:4,visibility:1,vibration:true,lights:true});
+    chanOk=true;
+  }
+  async function etat(){
+    try{ST.perm=(await LN.checkPermissions()).display}catch(e){ST.perm='?'}
+    try{ST.exact=(await LN.checkExactNotificationSetting()).exact_alarm}catch(e){ST.exact='?'}
+    try{var p=await LN.getPending(); ST.n=(p.notifications||[]).filter(function(n){return n.id<SNOOZE_MIN}).length}catch(e){}
+    return ST;
+  }
+  async function planifier(force){
+    if(typeof S==='undefined'||!S.reminders) return;
+    var sig=signature(); if(!force&&sig===lastSig) return;
+    if(busy){again=true;return}
+    busy=true; ST.err='';
+    try{
+      var p=await LN.getPending();
+      var old=(p.notifications||[]).filter(function(n){return n.id<SNOOZE_MIN}).map(function(n){return {id:n.id}});
+      if(old.length) await LN.cancel({notifications:old});
+      var perm=await LN.checkPermissions();
+      if(perm.display==='prompt'||perm.display==='prompt-with-rationale') perm=await LN.requestPermissions();
+      ST.perm=perm.display;
+      if(cfg().on&&perm.display==='granted'){
+        await canal();
+        var list=calculer(Date.now());
+        for(var i=0;i<list.length;i+=50) await LN.schedule({notifications:list.slice(i,i+50)});
+      }
+      lastSig=sig;
+    }catch(e){ ST.err=String(e&&e.message||e) }
+    busy=false;
+    await etat();
+    if(again){again=false;planifierBientot()}
+    majEtat();
+  }
+  function planifierBientot(){ clearTimeout(tmr); tmr=setTimeout(function(){planifier(false)},1500); }
+
+  /* ---------- Réglages › 🔔 Rappels de l'appli ---------- */
+  var LEADS=[[0,'À l\'heure'],[5,'5 min avant'],[10,'10 min avant'],[15,'15 min avant'],[30,'30 min avant']];
+  window.natifRegHtml=function(s){
+    var c=cfg(), e=function(x){return String(x).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})};
+    return '<div class="sec">🔔 Rappels de l\'appli</div><div class="card">'+
+      '<div class="small muted">Thêta programme tes rappels dans Android : ils sonnent même appli fermée, sans Internet ni Google. Ces réglages sont propres à ce téléphone.</div>'+
+      '<div class="srow"><div class="grow">Rappels sonores<div class="small muted">Désactive pour couper toutes les sonneries de l\'appli</div></div><input type="checkbox" class="sw" data-c="setting" data-f="rapOn" '+(c.on?'checked':'')+'></div>'+
+      '<label class="fld"><span>Avance</span><select data-c="setting" data-f="rapLead">'+LEADS.map(function(l){return '<option value="'+l[0]+'" '+(c.lead===l[0]?'selected':'')+'>'+l[1]+'</option>'}).join('')+'</select></label>'+
+      '<label class="fld"><span>Rappels sans heure</span><input type="time" data-c="setting" data-f="rapNoTime" value="'+e(c.notime)+'"></label>'+
+      '<div class="small muted">Un rappel sans heure sonne à cette heure-là. Efface l\'heure pour qu\'il ne sonne pas.</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" data-a="natifTest">🔔 Tester dans 1 minute</button><button class="btn ghost" data-a="natifRecalc">↻ Recalculer</button></div>'+
+      '<div id="natifState" class="small muted" style="margin-top:10px"></div>'+
+      '<div class="small muted" style="margin-top:8px">Si une sonnerie manque : Paramètres Android › Applis › Thêta › Batterie › « Sans restriction ».</div></div>';
+  };
+  function majEtat(){
+    var el=document.getElementById('natifState'); if(!el) return;
+    var perm=ST.perm==='granted'?'✅ Notifications autorisées':'⚠️ Notifications non autorisées ('+ST.perm+')';
+    var ex=ST.exact==='granted'?'✅ Heure exacte autorisée':(ST.exact==='?'?'':'⚠️ Heure exacte refusée : les sonneries peuvent arriver en retard');
+    el.innerHTML=perm+'<br>'+(ex?ex+'<br>':'')+'🗓️ '+ST.n+' rappel(s) programmé(s) sur '+DAYS+' jours'+(ST.err?'<br>❌ '+ST.err.replace(/[<>&]/g,''):'');
+    if(ST.perm!=='granted'&&!document.getElementById('natifAsk')){
+      var b=document.createElement('button'); b.id='natifAsk'; b.className='btn primary'; b.style.marginTop='8px'; b.textContent='Autoriser les notifications'; b.setAttribute('data-a','natifAsk'); el.appendChild(b);
+    }
+  }
+  window.natifAfter=function(){ etat().then(majEtat); majEtat(); };
+
+  function brancher(){
+    if(typeof A==='undefined'||typeof S==='undefined') return;
+    A.natifTest=function(){
+      LN.schedule({notifications:[{id:SNOOZE_MIN+7,title:'🔔 Test de Thêta',body:'Si tu entends cette sonnerie, les rappels marchent.',
+        schedule:{at:new Date(Date.now()+60000).toISOString(),allowWhileIdle:true},channelId:CH,smallIcon:'ic_stat_theta'}]})
+        .then(function(){toast('🔔 Test dans 1 minute : ferme Thêta et verrouille l\'écran')},function(e){toast('❌ '+(e&&e.message||e))});
+    };
+    A.natifRecalc=function(){ planifier(true).then(function(){toast('Rappels recalculés : '+ST.n)}) };
+    A.natifAsk=function(){ LN.requestPermissions().then(function(){return planifier(true)}).then(function(){if(typeof render==='function')render()}) };
+    var orig=window.save;
+    if(typeof orig==='function'&&!orig.__natif){
+      var w=function(){var r=orig.apply(this,arguments);planifierBientot();return r}; w.__natif=1; window.save=w;
+    }
+    if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) planifierBientot() });
+    canal().catch(function(){}); planifier(true);
+  }
+  window.addEventListener('load',function(){ setTimeout(brancher,1200) });
+  window.__natifTest={calculer:calculer,planifier:planifier,ST:ST};
 })();

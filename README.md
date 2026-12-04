@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.42.0
+- **Rappels natifs (appli Android)** : les rappels sont programmés dans Android (30 prochains jours, 200 au plus) et sonnent appli fermée, sans Internet ni Google. Réglages › 🔔 Rappels de l'appli : sonneries, avance (0 à 30 min), heure des rappels sans heure (8 h par défaut, vide = aucune), test dans 1 minute, état des autorisations. Réglages `rapOn`, `rapLead`, `rapNoTime`, propres à chaque appareil. Aucun effet sur le web.
+
 ## Nouveautés v3.41.0
 - **Appli Android (socle)** : dossier `android-app/` (Capacitor) et `natif.js`. L'APK est fabriqué par GitHub Actions (branche `android`) et publié dans Releases. Le bouton Retour d'Android revient à l'écran précédent, puis quitte depuis Jour. Rien ne change sur le web. Plan : `dev/PLAN.md`.
 

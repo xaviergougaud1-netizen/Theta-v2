@@ -55,4 +55,30 @@ vals = os.path.join(res, 'values')
 os.makedirs(vals, exist_ok=True)
 open(os.path.join(vals, 'ic_launcher_background.xml'), 'w').write(
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#%02X%02X%02X</color>\n</resources>\n' % bg)
+
+# Permissions : sonneries à l'heure exacte (USE_EXACT_ALARM, accordée d'office dès Android 13 ;
+# SCHEDULE_EXACT_ALARM pour Android 12)
+mani = os.path.join(here, 'android', 'app', 'src', 'main', 'AndroidManifest.xml')
+mx = open(mani, encoding='utf-8').read()
+if 'USE_EXACT_ALARM' not in mx:
+    perms = ('    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n'
+             '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n')
+    if '</manifest>' not in mx:
+        sys.exit("AndroidManifest.xml inattendu")
+    mx = mx.replace('</manifest>', perms + '</manifest>', 1)
+    open(mani, 'w', encoding='utf-8').write(mx)
+
+# Petite icône de notification : un Θ blanc sur fond transparent
+from PIL import ImageDraw
+for d, s in [('mdpi', 24), ('hdpi', 36), ('xhdpi', 48), ('xxhdpi', 72), ('xxxhdpi', 96)]:
+    k = 8
+    im = Image.new('RGBA', (s * k, s * k), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    w = int(s * k * 0.11)
+    dr.ellipse([s * k * 0.08, s * k * 0.08, s * k * 0.92, s * k * 0.92], outline=(255, 255, 255, 255), width=w)
+    dr.rectangle([s * k * 0.28, s * k * 0.5 - w / 2, s * k * 0.72, s * k * 0.5 + w / 2], fill=(255, 255, 255, 255))
+    folder = os.path.join(res, f'drawable-{d}')
+    os.makedirs(folder, exist_ok=True)
+    im.resize((s, s), Image.LANCZOS).save(os.path.join(folder, 'ic_stat_theta.png'))
+
 print(f"Prêt : version {name} (code {code}), signature, icônes (fond #%02X%02X%02X)" % bg)
