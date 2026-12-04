@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.43.0';
+const VERSION='3.44.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -1493,7 +1493,7 @@ SUBS.reglages=()=>{
   html+=sec('Organisation de la journée')+`<div class="card"><div class="srow"><div class="grow">Agenda jour compact<div class="small muted">Affiche davantage d'heures à l'écran sur l'accueil</div></div><input type="checkbox" class="sw" data-c="setting" data-f="homeCompact" ${s.homeCompact!==false?'checked':''}></div><div class="srow"><div class="grow">💡 Suggestions dans les créneaux libres<div class="small muted">Propose sur l'écran Jour un horaire pour les tâches sans heure</div></div><input type="checkbox" class="sw" data-c="setting" data-f="daySug" ${s.daySug!==false?'checked':''}></div><label class="fld"><span>Vacances scolaires affichées dans l'agenda</span><select data-c="setting" data-f="zone">${[['','Ne pas afficher'],['Zone A','Zone A'],['Zone B','Zone B'],['Zone C','Zone C'],['Corse','Corse']].map(([v,l])=>`<option value="${v}" ${s.zone===v?'selected':''}>${l}</option>`).join('')}</select></label><div class="row2"><label class="fld"><span>Début de journée</span><input type="time" data-c="setting" data-f="dayStart" value="${s.dayStart}"></label><label class="fld"><span>Fin de journée</span><input type="time" data-c="setting" data-f="dayEnd" value="${s.dayEnd}"></label></div><label class="fld"><span>Durée par défaut d'une tâche</span><select data-c="setting" data-f="defaultDuration">${[15,30,45,60,90,120].map(v=>`<option value="${v}" ${+s.defaultDuration===v?'selected':''}>${fmtDur(v)}</option>`).join('')}</select></label></div>`;
   if(window.THETA_NATIVE&&window.natifRegHtml) html+=natifRegHtml(s);
   html+=sec('Synchronisation & notifications')+`<div class="card"><button class="srow" style="width:100%;background:none;border:0;text-align:left;padding:10px 0" data-a="goSub" data-id="google"><span class="grow">🔗 Google Agenda</span><span class="muted">${s.clientId?(tokValid()?'Connecté':'Configuré'):'À configurer'} →</span></button>${window.THETA_NATIVE?'':`<div class="srow"><span class="grow">🔔 Notifications des rappels<div class="small muted">Affichées quand l'app est ouverte ou en arrière-plan récent</div></span>${'Notification' in window?(s.notif&&Notification.permission==='granted'?'<span class="tag ok">Activées</span>':'<button class="btn sm primary" data-a="notifOn">Activer</button>'):'<span class="small muted">Non disponible</span>'}</div>`}</div>`;
-  html+=sec('Sauvegarde')+`<div class="card"><div class="small muted">Vos données restent sur ce téléphone. Exportez-les régulièrement (fichier .json avec images) pour ne rien perdre.${s.lastBackup?' Dernier export : '+fmtDate(iso(new Date(s.lastBackup)))+'.':''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-a="export">💾 Exporter</button><button class="btn ghost" data-a="import">📂 Importer</button></div><div class="small muted" id="usage" style="margin-top:10px"></div></div>`;
+  html+=sec('Sauvegarde')+`<div class="card"><div class="small muted">Vos données restent sur ce téléphone. Exportez-les régulièrement (fichier .json avec images) pour ne rien perdre.${s.lastBackup?' Dernier export : '+fmtDate(iso(new Date(s.lastBackup)))+'.':''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-a="export">💾 Exporter</button><button class="btn ghost" data-a="import">📂 Importer</button></div>${window.THETA_NATIVE?'<div class="small muted" style="margin-top:10px">⚠️ Pour l\'instant, cette appli et la version web ne se synchronisent pas : pour passer des données de l\'une à l\'autre, exporte puis importe. « Exporter » ouvre la feuille de partage d\'Android (Drive, Enregistrer dans Fichiers, e-mail…).</div>':''}<div class="small muted" id="usage" style="margin-top:10px"></div></div>`;
   html+=sec('⚠️ Zone sensible')+`<div class="card"><button class="btn ghost danger" data-a="resetAll">Tout effacer et repartir de zéro</button></div><p class="small muted" style="text-align:center;margin-top:18px">Thêta ${VERSION} · 100 % local, hors ligne</p>`;
   return {title:'Réglages',html,after(){ accordion('reg'); window.natifAfter&&window.natifAfter(); sortable($('#tabOrder'),'.tabtile',ids=>{S.settings.tabOrder=ids;save();render()}); Object.keys(FONTS).forEach(loadFont); if(navigator.storage&&navigator.storage.estimate) navigator.storage.estimate().then(e=>{const el=$('#usage');if(el)el.textContent=`Espace utilisé : ${(e.usage/1048576).toFixed(1)} Mo sur ${(e.quota/1073741824).toFixed(1)} Go disponibles`}).catch(()=>{}) }};
 };
@@ -2803,15 +2803,16 @@ const A={
     try{
       const images=await IDB.all();
       const blob=new Blob([JSON.stringify({app:'theta',version:VERSION,date:new Date().toISOString(),state:S,images})],{type:'application/json'});
-      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`theta-sauvegarde-${today()}.json`; document.body.appendChild(a); a.click();
-      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-      S.settings.lastBackup=Date.now(); save(); render(); toast('💾 Sauvegarde téléchargée');
+      if(window.natifSaveFile){ await natifSaveFile(`theta-sauvegarde-${today()}.json`,blob,'Sauvegarde Thêta'); }
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`theta-sauvegarde-${today()}.json`; document.body.appendChild(a); a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500); }
+      S.settings.lastBackup=Date.now(); save(); render(); toast(window.natifSaveFile?'💾 Sauvegarde prête à enregistrer':'💾 Sauvegarde téléchargée');
     }catch(e){ toast('⚠️ Export impossible : '+e.message); }
   },
   folderUncheck(id){ const n=uncheckFolder(id); save(); render(); toast(n?'↺ '+plural(n,'note décochée','notes décochées'):'Aucune note cochée'); },
   notesSearchToggle(){ notesSearchOn=!notesSearchOn; render(); },
   exportNotesMenu(){
-    openSheet('Télécharger les notes',`<p class="muted small">Choisissez le format du fichier à télécharger.</p><div class="list"><button class="btn block" data-a="exportNotes" data-v="txt">📄 Télécharger en texte (.txt)</button><button class="btn block" data-a="exportNotes" data-v="pdf">📕 Télécharger en PDF (.pdf)</button></div>`);
+    openSheet('Télécharger les notes',`<p class="muted small">Choisissez le format du fichier à télécharger.</p><div class="list"><button class="btn block" data-a="exportNotes" data-v="txt">📄 Télécharger en texte (.txt)</button>${window.THETA_NATIVE?'':'<button class="btn block" data-a="exportNotes" data-v="pdf">📕 Télécharger en PDF (.pdf)</button>'}</div>`);
   },
   exportNotes(format,el){
     format=el?.dataset?.v||format;
@@ -2826,6 +2827,7 @@ const A={
     const filename='theta-notes-'+(title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'liste')+'-'+today();
     if(format==='txt'){
       const blob=new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'});
+      if(window.natifSaveFile){ natifSaveFile(filename+'.txt',blob,title).catch(e=>toast('⚠️ '+(e&&e.message||e))); return; }
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename+'.txt';document.body.appendChild(a);a.click();
       setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('📄 Liste de notes exportée en texte');return;
     }

@@ -69,9 +69,9 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 - **Tests** : actions simulées avec le faux plugin, sur un rappel unique et sur un rappel répété.
 
 ## Étape 3 · Passer ses données dans l'appli, et les mises à jour (Sonnet)
-- [ ] L'appli a sa propre mémoire, séparée de la version web du téléphone : premier lancement → écran « Récupérer tes données » (importer la sauvegarde `.json` exportée depuis la version web). Vérifier que l'export contient bien les photos (IndexedDB `theta_v2_images`) ; sinon, les ajouter à l'export.
-- [ ] Export depuis l'appli par la feuille de partage Android (`@capacitor/filesystem` + `@capacitor/share`), puisqu'un téléchargement web ne marche pas dans l'appli.
-- [ ] Vérification de mise à jour : à l'ouverture (une fois par jour, si réseau), comparer `VERSION` avec la dernière Release ; bandeau « Nouvelle version : télécharger » qui ouvre la page de l'APK.
+- [x] L'appli a sa propre mémoire, séparée de la version web du téléphone : premier lancement → écran « Récupérer tes données » (importer la sauvegarde `.json` exportée depuis la version web). Vérifier que l'export contient bien les photos (IndexedDB `theta_v2_images`) ; sinon, les ajouter à l'export.
+- [x] Export depuis l'appli par la feuille de partage Android (`@capacitor/filesystem` + `@capacitor/share`), puisqu'un téléchargement web ne marche pas dans l'appli.
+- [x] Vérification de mise à jour : à l'ouverture (une fois par jour, si réseau), comparer `VERSION` avec la dernière Release ; bandeau « Nouvelle version : télécharger » qui ouvre la page de l'APK.
 - **Tests** : premier lancement vide, import d'une vraie sauvegarde puis rechargement, export puis import.
 - ⚠ Tant que l'étape 4 n'est pas faite, téléphone (appli) et ordinateurs (web) **ne se synchronisent pas** : le dire clairement à Xavier, dans Réglages aussi.
 

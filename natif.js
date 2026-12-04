@@ -24,6 +24,69 @@
     App.exitApp();
   });
 
+  /* ---------- Enregistrer / partager un fichier (export) : feuille de partage Android ---------- */
+  var FS=P.Filesystem, SH=P.Share;
+  window.natifSaveFile=function(name,blob,titre){
+    if(!FS||!SH) return Promise.reject(new Error('partage indisponible'));
+    return new Promise(function(ok,ko){
+      var fr=new FileReader();
+      fr.onerror=function(){ko(new Error('lecture du fichier impossible'))};
+      fr.onload=function(){
+        var b64=String(fr.result).split(',')[1]||'';
+        FS.writeFile({path:name,data:b64,directory:'CACHE',recursive:true})
+          .then(function(r){return SH.share({title:titre||name,url:r.uri,dialogTitle:titre||'Enregistrer ou envoyer'})})
+          .then(ok,function(e){ if(e&&/cancel/i.test(e.message||'')) ok(); else ko(e) });
+      };
+      fr.readAsDataURL(blob);
+    });
+  };
+
+  /* ---------- Premier lancement : récupérer ses données ---------- */
+  function premierLancement(){
+    try{ if(localStorage.getItem('theta_natif_vu')) return; }catch(e){ return }
+    if(typeof openSheet!=='function') return;
+    openSheet('Bienvenue dans Thêta 👋',
+      '<p>Cette appli a sa <b>propre mémoire</b>, séparée de la version web de ton téléphone : elle démarre vide.</p>'+
+      '<p>Pour retrouver tes données : dans la <b>version web</b>, va dans Réglages › Sauvegarde › <b>Exporter</b>, puis reviens ici et choisis ce fichier.</p>'+
+      '<div class="list"><button type="button" class="btn primary block" data-a="natifImport">📂 Choisir ma sauvegarde (.json)</button>'+
+      '<button type="button" class="btn ghost block" data-a="natifVide">Commencer à vide</button></div>'+
+      '<p class="small muted">Pour l\'instant, l\'appli et la version web ne se synchronisent pas entre elles.</p>');
+  }
+  function vu(){ try{localStorage.setItem('theta_natif_vu','1')}catch(e){} }
+
+  /* ---------- Mise à jour : une vérification par jour ---------- */
+  function vnum(v){var p=String(v).replace(/^[^0-9]*/,'').split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)}
+  function verifierMaj(){
+    try{
+      var j=new Date().toISOString().slice(0,10);
+      if(localStorage.getItem('theta_natif_maj')===j) return;
+      fetch('https://api.github.com/repos/xaviergougaud1-netizen/Theta-v2/releases?per_page=10').then(function(r){return r.ok?r.json():[]}).then(function(rs){
+        localStorage.setItem('theta_natif_maj',j);
+        var best=null;
+        rs.forEach(function(r){ if(/^android-v/.test(r.tag_name)&&(!best||vnum(r.tag_name)>vnum(best.tag_name))) best=r });
+        if(!best||vnum(best.tag_name)<=vnum(VERSION)) return;
+        var a=(best.assets||[]).filter(function(x){return /\.apk$/.test(x.name)})[0];
+        bandeau(best.tag_name.replace(/^android-v/,''),a?a.browser_download_url:best.html_url);
+      }).catch(function(){});
+    }catch(e){}
+  }
+  function bandeau(v,url){
+    try{ if(localStorage.getItem('theta_natif_maj_ignore')===v) return }catch(e){}
+    var d=document.createElement('div'); d.id='natifMaj';
+    d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:9999;background:#0f766e;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px #0006;font-size:14px';
+    d.innerHTML='<div style="flex:1">⬆️ Nouvelle version <b>'+v+'</b> de Thêta</div><button type="button" id="natifMajGo" style="background:#fff;color:#0f766e;border:0;border-radius:8px;padding:8px 12px;font-weight:700">Télécharger</button><button type="button" id="natifMajNo" aria-label="Plus tard" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+    document.body.appendChild(d);
+    document.getElementById('natifMajGo').onclick=function(){ window.open(url,'_blank'); d.remove() };
+    document.getElementById('natifMajNo').onclick=function(){ try{localStorage.setItem('theta_natif_maj_ignore',v)}catch(e){} d.remove() };
+  }
+  window.addEventListener('load',function(){ setTimeout(function(){
+    if(typeof A!=='undefined'){
+      A.natifImport=function(){ vu(); closeSheet(); setTimeout(function(){A.import()},300) };
+      A.natifVide=function(){ vu(); closeSheet() };
+    }
+    premierLancement(); verifierMaj();
+  },1500) });
+
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;
   var CH='rappels', MAXN=200, DAYS=30, SNOOZE_MIN=1e9;   // ids >= 1e9 : réservés (test, reports)

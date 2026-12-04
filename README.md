@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.44.0
+**Appli Android : tes données et les mises à jour.** Au premier lancement, un écran propose de récupérer la sauvegarde `.json` exportée depuis la version web (ou de commencer à vide). « Exporter » ouvre la feuille de partage d'Android (Drive, Fichiers, e-mail…), l'export PDF des notes est masqué dans l'appli. Une fois par jour, Thêta regarde s'il existe une nouvelle version de l'APK et affiche un bandeau « Télécharger ». L'appli et la version web ne se synchronisent pas encore (étape 4).
+
 ## Nouveautés v3.43.0
 **Appli Android : agir depuis la notification.** Chaque rappel a trois boutons : « ✓ Fait » (coche le rappel comme dans Thêta), « ⏰ Dans 10 min » et « ⏰ Dans 1 h » (une notification de plus, le rappel n'est pas modifié). Toucher la notification ouvre Thêta sur Jour, le rappel mis en évidence. Sans effet sur la version web.
 
