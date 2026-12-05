@@ -75,11 +75,11 @@ Fichier : index.html. Tests : `node dev/tests/etape1.test.js` (faux Google parta
   3. **Sur l'appareil qui a synchronisé en second** (ici le téléphone, celui qui a vu les deux versions) : Plus › Google Agenda › 🗂️ Versions remplacées : « Essai A » y est. Touche Restaurer : après synchro, « Essai A » revient aussi sur l'ordi. (La copie n'est gardée que sur l'appareil qui détecte le conflit.)
   4. Ouvre une tâche dans l'appli, attends 3 minutes fiche ouverte, enregistre : ta saisie est bien là.
 
-## Étape 2 · Plus de doublons dans Google Agenda (v3.48.0, web et appli)
-Fichier : index.html (fonction `sync`).
-- [ ] `gFindByMoId(cal, id)` : `GET /calendars/{cal}/events?privateExtendedProperty=moId%3D{id}&showDeleted=false&maxResults=5` ; renvoie le premier `id` trouvé ou `null`.
-- [ ] Avant chaque `POST` des étapes 2 (événements créés dans Thêta), 3 (tâches) et 3 bis (rappels) : si `gFindByMoId` trouve l'événement, faire un `PATCH` dessus et garder ce `gid`. S'il en trouve plusieurs, garder le premier et supprimer les autres (ce sont des doublons créés par Thêta).
-- [ ] `gEventBody(e)` : pour un événement créé dans Thêta (`source==='local'` ou sans `gid`), ajouter `extendedProperties:{private:{moType:'event',moId:e.id}}`. Vérifier que l'étape 4 (réception) ne saute que `task` et `reminder`.
+## Étape 2 · Plus de doublons dans Google Agenda (v3.48.0, web et appli) ✅ fait le 05/12/2026
+Fichier : index.html (fonction `sync`). Tests : `node dev/tests/etape2.test.js`.
+- [x] `gCreate(cal, moId, body)` (cherche par `moId`, met à jour ou crée) : `GET /calendars/{cal}/events?privateExtendedProperty=moId%3D{id}&showDeleted=false&maxResults=5` ; renvoie le premier `id` trouvé ou `null`.
+- [x] Avant chaque `POST` des étapes 2 (événements créés dans Thêta), 3 (tâches) et 3 bis (rappels) : si `gFindByMoId` trouve l'événement, faire un `PATCH` dessus et garder ce `gid`. S'il en trouve plusieurs, garder le premier et supprimer les autres (ce sont des doublons créés par Thêta).
+- [x] `gEventBody(e)` : pour un événement créé dans Thêta (`source==='local'` ou sans `gid`), ajouter `extendedProperties:{private:{moType:'event',moId:e.id}}`. Vérifier que l'étape 4 (réception) ne saute que `task` et `reminder`.
 - **Tests (faux Agenda)** : rappel arrivé par Drive sans `gid` sur B pendant que A l'a déjà créé → B le retrouve et ne crée rien (1 seul événement dans le faux agenda) ; idem tâche ; événement créé dans Thêta puis reçu par l'autre appareil → 1 seul ; deux doublons existants → il en reste un. Synchro normale inchangée (créations, modifications, suppressions).
 - **Xavier teste** :
   1. Mode avion sur le téléphone, crée un rappel « Doublon ? » pour demain 9 h dans l'appli.

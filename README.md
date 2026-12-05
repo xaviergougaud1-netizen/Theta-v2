@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.48.0
+**Plus de doublons dans Google Agenda.** Avant de créer une tâche, un rappel ou un événement dans l'agenda, Thêta cherche s'il y existe déjà (identifiant Thêta `moId`) : si oui, il le met à jour au lieu d'en créer un second, et supprime les doublons éventuels. Les événements créés dans Thêta portent désormais cet identifiant. Effet : un rappel créé hors ligne sur un appareil, puis reçu par un autre avant l'envoi à Google, ne donne plus deux « 🔔 ». Les doublons déjà présents ne sont pas nettoyés.
+
 ## Nouveautés v3.47.2
 **Synchro : la version gagnante ne se fait plus écraser par Google Agenda.** Quand deux appareils modifiaient la même tâche, l'appareil qui avait déjà envoyé sa version à l'agenda la laissait là ; l'autre appareil la relisait ensuite depuis l'agenda et revenait à la version perdante (« Essai B partout » alors que « Essai A » était plus récent). Désormais la version gagnante est renvoyée à l'agenda juste après la fusion.
 

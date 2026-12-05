@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.47.2';
+const VERSION='3.48.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -2081,6 +2081,7 @@ const validHM=t=>/^\d{2}:\d{2}$/.test(t||'')&&toMin(t)<1440;
 const validD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 function gEventBody(e){
   const b={summary:e.title,location:e.place||'',description:e.notes||''};
+  if(e.source==='local'||!e.gid) b.extendedProperties={private:{moType:'event',moId:e.id}};
   if(e.start){const et=e.end&&(e.end>e.start||(e.endDate&&e.endDate>e.date))?e.end:fromMin(Math.min(toMin(e.start)+60,1439));b.start=gTime(e.date,e.start);b.end=gTime(e.endDate||e.date,et);b.transparency=evIsInfo(e)?'transparent':'opaque'}
   else{b.start={date:e.date};b.end={date:addDays(e.endDate||e.date,1)};if(!e.gid||e.source==='local')b.transparency='transparent'}
   return b;
@@ -2120,6 +2121,20 @@ function runSyncLater(){
   if(S.settings.autoSync&&S.settings.clientId&&tokValid()&&navigator.onLine&&!syncing) sync(false);
 }
 document.addEventListener('focusout',()=>{ if(syncLater) setTimeout(runSyncLater,800) });
+/* Création dans Google Agenda sans doublon : on cherche d'abord un événement portant déjà l'identifiant Thêta (moId).
+   Trouvé → on le met à jour (et on supprime les éventuels doublons) ; sinon → création. */
+async function gCreate(cal,moId,body){
+  let found=[];
+  try{
+    const q=new URLSearchParams({privateExtendedProperty:'moId='+moId,showDeleted:'false',maxResults:'5'});
+    const r=await gapi('GET',`/calendars/${enc(cal)}/events?${q}`); found=(r&&r.items)||[];
+  }catch(err){ if(err.message==='auth') throw err; found=[] }
+  if(!found.length) return gapi('POST',`/calendars/${enc(cal)}/events`,body);
+  for(const d of found.slice(1)){ try{ await gapi('DELETE',`/calendars/${enc(cal)}/events/${enc(d.id)}`) }catch(err){ if(err.message==='auth') throw err } }
+  const pm=body.extendedProperties&&body.extendedProperties.private;
+  if(pm&&pm.moType==='reminder'&&!body.recurrence) body.recurrence=[];
+  return gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(found[0].id)}`,forPatch(body));
+}
 function queueSync(){
   if(!S.settings.autoSync||!S.settings.clientId||!tokValid()) return;
   clearTimeout(syncT); syncT=setTimeout(()=>{ if(autoSyncOk()) sync(false) },1500);
@@ -2143,7 +2158,7 @@ async function sync(interactive){
       if(!validD(e.date)){failed.push(e.title);continue}
       if(e.start&&!validHM(e.start)) e.start=''; if(e.end&&!validHM(e.end)) e.end='';
       try{
-        const r=e.gid?await gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(e.gid)}`,forPatch(gEventBody(e))):await gapi('POST',`/calendars/${enc(cal)}/events`,gEventBody(e));
+        const r=e.gid?await gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(e.gid)}`,forPatch(gEventBody(e))):await gCreate(cal,e.id,gEventBody(e));
         if(r){e.gid=r.id;e.gUpdated=r.updated} e.calId=cal; e.sync='ok'; delete e.syncErr; up++; save();
       }catch(err){ if(err.message==='auth') throw err; e.syncErr=err.message; failed.push(e.title); }
     }
@@ -2154,7 +2169,7 @@ async function sync(interactive){
       if(!validD(x.date)){failed.push(x.title);continue}
       if(x.time&&!validHM(x.time)) x.time='';
       try{
-        const r=x.gid?await gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(x.gid)}`,forPatch(gTaskBody(x))):await gapi('POST',`/calendars/${enc(cal)}/events`,gTaskBody(x));
+        const r=x.gid?await gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(x.gid)}`,forPatch(gTaskBody(x))):await gCreate(cal,x.id,gTaskBody(x));
         if(r){x.gid=r.id;x.gUpdated=r.updated} x.calId=cal; x.sync='ok'; delete x.syncErr; up++; save();
       }catch(err){ if(err.message==='auth') throw err; x.syncErr=err.message; failed.push(x.title); }
     }
@@ -2166,7 +2181,7 @@ async function sync(interactive){
         if(!want){ if(r.gid){await gapi('DELETE',`/calendars/${enc(cal)}/events/${enc(r.gid)}`);r.gid=null;up++} r.sync=null; continue; }
         const b=gRemBody(r); let res;
         if(r.gid){ if(!b.recurrence) b.recurrence=[]; res=await gapi('PATCH',`/calendars/${enc(cal)}/events/${enc(r.gid)}`,forPatch(b)); }
-        else res=await gapi('POST',`/calendars/${enc(cal)}/events`,b);
+        else res=await gCreate(cal,r.id,b);
         if(res) r.gid=res.id; r.calId=cal; r.sync='ok'; up++; save();
       }catch(err){ if(err.message==='auth') throw err; failed.push(r.title); }
     }
@@ -2191,12 +2206,12 @@ async function sync(interactive){
           if(x&&x.sync!=='pending'&&ge.updated!==x.gUpdated){const f=fromG(ge);x.title=(ge.summary||'').replace(/^(?:✅|✔️|✔|☑️)\s*/u,'')||x.title;x.date=f.date;x.time=f.start||'';if(f.start&&f.end)x.duration=Math.max(5,toMin(f.end)-toMin(f.start));const wasDone=x.done;x.done=/^✔/.test(ge.summary||'');if(x.done&&!wasDone)x.doneAt=Date.now();x.gUpdated=ge.updated;down++}
           continue;
         }
-        let e=S.events.find(e=>e.gid===ge.id&&(e.calId===c.id||!e.calId));
+        let e=S.events.find(e=>e.gid===ge.id&&(e.calId===c.id||!e.calId))||(mo&&mo.moType==='event'?S.events.find(e=>e.id===mo.moId&&!e.gid&&e.sync!=='pending'):null);
         if(e&&e.sync==='pending') continue;
         if(e&&e.gUpdated===ge.updated) continue;
         if(!e){e={id:uid(),gid:ge.id,source:'google',created:Date.now()};S.events.push(e)}
         const f=fromG(ge);
-        Object.assign(e,{title:ge.summary||'(Sans titre)',date:f.date,endDate:f.endDate,start:f.start,end:f.end,place:ge.location||'',notes:(ge.description||'').replace(/<[^>]+>/g,' ').trim(),calId:c.id,calName:c.name,color:c.color,sync:'ok',gUpdated:ge.updated,gType:ge.eventType||'',readonly:['reader','freeBusyReader'].includes(c.role)||ge.eventType==='birthday'});
+        Object.assign(e,{gid:ge.id,title:ge.summary||'(Sans titre)',date:f.date,endDate:f.endDate,start:f.start,end:f.end,place:ge.location||'',notes:(ge.description||'').replace(/<[^>]+>/g,' ').trim(),calId:c.id,calName:c.name,color:c.color,sync:'ok',gUpdated:ge.updated,gType:ge.eventType||'',readonly:['reader','freeBusyReader'].includes(c.role)||ge.eventType==='birthday'});
         down++;
       }
       if(incr) continue;

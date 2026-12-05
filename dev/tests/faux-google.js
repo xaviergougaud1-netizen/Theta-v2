@@ -12,7 +12,12 @@ function fauxGoogle(){
     if(p.endsWith('/users/me/calendarList')) return json({items:[{id:'moi@exemple.fr',primary:true,summary:'moi',accessRole:'owner',backgroundColor:'#4c6ef5'}]});
     if(/\/calendar\/v3\/calendars\/[^/]+\/events/.test(p)){
       g.req.cal++;
-      if(m==='GET') return json({items:g.events.filter(e=>!e.deleted)});
+      if(m==='GET'){
+        const f=u.searchParams.get('privateExtendedProperty'); g.req.find=(g.req.find||0)+(f?1:0);
+        let L=g.events.filter(e=>!e.deleted);
+        if(f){ const [k,v]=f.split('='); L=L.filter(e=>e.extendedProperties&&e.extendedProperties.private&&e.extendedProperties.private[k]===v) }
+        return json({items:L});
+      }
       const b=rq.postDataJSON()||{}, mt=p.match(/events\/([^/]+)$/), id=mt?decodeURIComponent(mt[1]):'g'+(++g.n);
       if(m==='DELETE'){ g.events=g.events.filter(e=>e.id!==id); return route.fulfill({status:204}) }
       let e=g.events.find(e=>e.id===id); if(!e){ e={id}; g.events.push(e) }
@@ -33,7 +38,7 @@ async function appareil(browser,g,nom,opts={}){
   const page=await ctx.newPage(), erreurs=[];
   page.on('pageerror',e=>erreurs.push(String(e)));
   if(opts.capacitor) await ctx.addInitScript(opts.capacitor);
-  await page.goto(opts.index||INDEX); await page.waitForFunction(()=>typeof S!=='undefined'&&typeof sync==='function');
+  await page.goto(opts.index||process.env.INDEX_TEST||INDEX); await page.waitForFunction(()=>typeof S!=='undefined'&&typeof sync==='function');
   await page.evaluate(()=>{
     S.settings.clientId='faux-client'; S.settings.autoSync=false; S.settings.driveSync=true; S.settings.driveBackup=false;
     S.settings.pushTasks=false; S.settings.pushReminders=false; S.settings.targetCal='primary';
