@@ -70,6 +70,14 @@ const config=X=>X.ev(()=>{ S.settings.autoSync=true; S.settings.syncEvery=2; S.s
   await N.ctx.setOffline(false); await avancer(N,1500,300); await reel(500);
   ok(gets(g)>g6,'retour du réseau : synchro tout de suite');
 
+  console.log('6 bis. Réseau coupé alors que le navigateur se croit en ligne (cas de la WebView Android)');
+  g.down=true; await avancer(N,2*60e3+1000,30e3);
+  ok(await N.page.evaluate(()=>navigator.onLine),'navigator.onLine reste vrai');
+  ok(await etat(N)==='☁️ Hors ligne','l\'indicateur dit quand même « ☁️ Hors ligne » : '+await etat(N));
+  ok(!(await N.page.locator('#toast').innerText()).includes('Failed'),'aucun message d\'erreur technique');
+  g.down=false; await avancer(N,2*60e3+1000,30e3);
+  ok(/^✓ Synchronisé/.test(await etat(N)),'réseau revenu : « ✓ Synchronisé » : '+await etat(N));
+
   console.log('7. Connexion annulée : pas de boucle');
   await N.ev(()=>{ window.__mode='cancel'; }); await expirer(N);
   const l7=await N.ev(()=>window.__login); await avancer(N,35*60e3,60e3);

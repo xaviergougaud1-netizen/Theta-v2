@@ -8,6 +8,7 @@ function fauxGoogle(){
     req:{driveGet:0,drivePut:0,cal:0}, events:[], n:0};
   g.handler=async route=>{
     const rq=route.request(), u=new URL(rq.url()), p=u.pathname, m=rq.method();
+    if(g.down) return route.abort('internetdisconnected');   // réseau coupé alors que navigator.onLine reste vrai
     const json=(o,s=200)=>route.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
     if(p.endsWith('/users/me/calendarList')) return json({items:[{id:'moi@exemple.fr',primary:true,summary:'moi',accessRole:'owner',backgroundColor:'#4c6ef5'}]});
     if(/\/calendar\/v3\/calendars\/[^/]+\/events/.test(p)){

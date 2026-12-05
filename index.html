@@ -501,7 +501,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.49.0';
+const VERSION='3.49.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -744,7 +744,7 @@ function syncBanner(){
 function syncStText(){
   const st=S.settings; if(!st.clientId) return '';
   if(syncing) return '↻ Synchro…';
-  if(!navigator.onLine) return '☁️ Hors ligne';
+  if(!navigator.onLine||netFail) return '☁️ Hors ligne';
   if(!st.lastSync) return tokValid()?'↻ Pas encore synchronisé':'🟡 Session Google à rouvrir';
   if(!tokValid()) return '🟡 Session Google à rouvrir';
   return '✓ Synchronisé · '+hhmm(new Date(st.lastSync));
@@ -2038,6 +2038,8 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Eur
 let gTok=null; try{gTok=JSON.parse(localStorage.getItem('theta_v2_gtok'))}catch(e){}
 const gAccount=()=>{const st=S.settings;if(st.gEmail)return st.gEmail;const p=(st.calendars||[]).find(c=>c.primary);return p&&/@/.test(p.id)?p.id:''};
 const tokValid=()=>!!(gTok&&gTok.exp>Date.now()+60000);
+let netFail=false;
+const netErr=e=>!!e&&(e instanceof TypeError||/failed to fetch|networkerror|load failed|network request failed|err_internet/i.test(e.message||''));
 let gisP=null, tokenClient=null, tokenClientId=null, tokRes=null, tokRej=null, syncing=false, syncT=null;
 function loadGIS(){
   if(window.google&&google.accounts&&google.accounts.oauth2) return Promise.resolve();
@@ -2152,9 +2154,9 @@ function syncTickStop(){ clearTimeout(tickT); tickT=null; }
 function syncTickStart(){
   syncTickStop();
   const m=[1,2,5,10].includes(+S.settings.syncEvery)?+S.settings.syncEvery:2;
-  tickT=setTimeout(()=>{ if(document.visibilityState==='visible') autoSync('minuteur'); syncTickStart(); },m*60e3);
+  tickT=setTimeout(()=>{ majSyncSt(); if(document.visibilityState==='visible') autoSync('minuteur'); syncTickStart(); },m*60e3);
 }
-addEventListener('online',()=>{ majSyncSt(); autoSync('reseau'); });
+addEventListener('online',()=>{ netFail=false; majSyncSt(); autoSync('reseau'); });
 addEventListener('offline',majSyncSt);
 document.addEventListener('focusout',()=>{ if(syncLater) setTimeout(runSyncLater,800) });
 /* Création dans Google Agenda sans doublon : on cherche d'abord un événement portant déjà l'identifiant Thêta (moId).
@@ -2257,7 +2259,7 @@ async function sync(interactive){
       S.tasks.forEach(x=>{if(x.gid&&x.calId===c.id&&x.sync!=='pending'&&x.date>=minD&&x.date<=maxD&&!seen.has(x.gid)){x.gid=null;x.sync=null;x.noSync=true}});
     }
     S.settings.lastSync=Date.now(); if(!incr) S.settings.lastFullSync=Date.now(); save();
-    needPush=false;
+    netFail=false; needPush=false;
     // 5. synchro complète des données entre appareils (Google Drive)
     if(S.settings.driveSync&&hasDrive()){ try{ down+=await driveSync() }catch(err){ if(err.message==='auth') throw err; console.warn(err) } }
     if(S.settings.driveBackup&&hasDrive()&&(!S.settings.lastDriveBackup||Date.now()-S.settings.lastDriveBackup>20*36e5)){
@@ -2267,6 +2269,7 @@ async function sync(interactive){
     else if(interactive||up||down) toast(`🔄 Synchronisé · ${up} envoyé${up>1?'s':''}, ${down} reçu${down>1?'s':''}`);
   }catch(err){
     if(err.message==='auth'){ if(interactive) toast('Session Google expirée : reconnectez-vous'); }
+    else if(netErr(err)){ netFail=true; if(interactive) toast('☁️ Hors ligne : synchronisation reportée'); }
     else toast('⚠️ '+err.message);
   }finally{ syncing=false; majSyncSt(); save(); if(!sheetOpen) render(); if(needPush){ needPush=false; setTimeout(()=>{ if(autoSyncOk()) sync(false) },800); } }
 }
