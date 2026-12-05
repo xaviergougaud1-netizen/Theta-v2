@@ -5,6 +5,7 @@
    Données lues : S.reminders, S.settings.rapOn / rapLead / rapNoTime (propres à l'appareil), view, sub.
    Actions de la notification : « fait » coche le rappel, « p10 »/« p60 » reportent (notification unique, ids >= 1e9), toucher ouvre Jour.
    Google : natifGoogleToken() remplace la fenêtre Google du web (plugin SocialLogin) ; rapWho = qui sonne (synchronisé).
+   Étape 5 : SpeechRecognition natif (même interface que le web), partage entrant (shareSheet), raccourcis d'icône.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -127,6 +128,88 @@
     }catch(e){}
   }
   if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) setTimeout(gRenouveler,800) });
+
+  /* ---------- Étape 5 : dictée native (remplace la reconnaissance vocale du navigateur) ----------
+     On imite l'objet SpeechRecognition du web : le code de dictée de Thêta reste identique.
+     Une « session » = une phrase ; Thêta relance tant que l'on dicte (onend). */
+  var SRN=P.SpeechRecognition;
+  if(SRN){
+    var NativeSR=function(){ this.lang='fr-FR'; this.interimResults=true; this.continuous=false; this.onresult=null; this.onerror=null; this.onend=null; };
+    NativeSR.prototype.start=function(){
+      var me=this, last='', fini=false, hs=[], wd=null;
+      function evt(t,fin){ if(me.onresult) me.onresult({resultIndex:0,results:[{0:{transcript:t},isFinal:fin,length:1}]}) }
+      function terminer(){
+        if(fini) return; fini=true; clearInterval(wd);
+        hs.forEach(function(h){ try{h.remove()}catch(e){} });
+        if(last) evt(last,true);
+        if(me.onend) me.onend();
+      }
+      me._stop=function(){ SRN.stop().catch(function(){}); setTimeout(terminer,700) };
+      SRN.checkPermissions().then(function(p){ return p.speechRecognition==='granted'?p:SRN.requestPermissions() }).then(function(p){
+        if(p.speechRecognition!=='granted'){ if(me.onerror) me.onerror({error:'not-allowed'}); terminer(); return; }
+        return Promise.all([
+          SRN.addListener('partialResults',function(d){ var t=d&&d.matches&&d.matches[0]; if(t){ last=t; evt(t,false) } }),
+          SRN.addListener('listeningState',function(d){ if(d&&d.status==='stopped') setTimeout(terminer,700) })
+        ]).then(function(h){
+          hs=h;
+          return SRN.start({language:me.lang||'fr-FR',maxResults:1,partialResults:true,popup:false});
+        }).then(function(){
+          /* filet : si Android s'arrête sans prévenir (silence, erreur), on clôt la phrase */
+          var t0=Date.now();
+          wd=setInterval(function(){ if(Date.now()-t0<2500) return; SRN.isListening().then(function(r){ if(!r.listening) setTimeout(terminer,500) }).catch(function(){}) },1500);
+        });
+      }).catch(function(e){ if(me.onerror) me.onerror({error:/permission/i.test(String(e&&e.message))?'not-allowed':'aborted'}); terminer(); });
+    };
+    NativeSR.prototype.stop=function(){ if(this._stop) this._stop() };
+    NativeSR.prototype.abort=NativeSR.prototype.stop;
+    window.SpeechRecognition=NativeSR; window.webkitSpeechRecognition=NativeSR;
+  }
+
+  /* ---------- Étape 5 : « Partager vers Thêta » depuis une autre appli ---------- */
+  var STG=P.CapacitorShareTarget;
+  function partageRecu(ev){
+    var essai=0;
+    (function go(){
+      if(typeof shareSheet!=='function'||typeof S==='undefined'){ if(essai++<40) return setTimeout(go,250); return; }
+      var txt=[ev.title].concat(ev.texts||[]).filter(function(x){return x&&String(x).trim()}).join('\n').trim();
+      var fs=(ev.files||[]).filter(function(f){return /^image\//.test(f.mimeType||'')});
+      Promise.all(fs.map(function(f){
+        var u=String(f.uri||''); if(u.charAt(0)==='/') u='file://'+u;
+        return fetch(Capacitor.convertFileSrc(u)).then(function(r){return r.blob()}).then(function(b){return new File([b],f.name||'partage.jpg',{type:f.mimeType||b.type||'image/jpeg'})}).catch(function(){return null});
+      })).then(function(files){
+        files=files.filter(Boolean);
+        return files.length&&typeof storeImages==='function'?storeImages(files):[];
+      }).then(function(ids){
+        if(!txt&&!ids.length){ if(typeof toast==='function') toast('⚠️ Rien à ajouter dans ce partage'); return; }
+        shareSheet(txt,ids);
+      }).catch(function(e){ if(typeof toast==='function') toast('⚠️ Partage : '+(e&&e.message||e)) });
+    })();
+  }
+  if(STG) STG.addListener('shareReceived',partageRecu);
+
+  /* ---------- Étape 5 : raccourcis de l'icône (appui long) ---------- */
+  var SC=P.AppShortcuts;
+  function raccourci(e){
+    var id=e&&e.shortcutId, essai=0;
+    (function go(){
+      if(typeof A==='undefined'||typeof render!=='function'){ if(essai++<40) return setTimeout(go,250); return; }
+      try{
+        if(typeof closeSheet==='function') closeSheet();
+        view='jour'; sub=null; render();
+        if(id==='dicter'){ if(!recOn) A.mic(null,{dataset:{}}); }
+        else if(id==='tache') A.newTask();
+        else if(id==='ajouter') A.quickAdd();
+      }catch(er){}
+    })();
+  }
+  if(SC){
+    SC.addListener('click',raccourci);
+    SC.set({shortcuts:[
+      {id:'dicter',title:'Dicter',description:'Dicter une note',androidIcon:'ic_sc_dicter'},
+      {id:'tache',title:'Nouvelle tâche',description:'Ajouter une tâche',androidIcon:'ic_sc_tache'},
+      {id:'ajouter',title:'Ajouter…',description:'Tâche, événement, rappel, note',androidIcon:'ic_sc_ajouter'}
+    ]}).catch(function(){});
+  }
 
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;

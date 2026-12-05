@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.46.0
+**Appli Android : confort natif.** La dictée 🎙️ passe par le moteur vocal d'Android (plugin `@capacitor-community/speech-recognition`, même code de dictée qu'en web). Thêta apparaît dans « Partager » des autres applis pour les textes, liens et photos (plugin `@capgo/capacitor-share-target`), avec la même fiche « Ranger » que la version web. Un appui long sur l'icône propose Dicter, Nouvelle tâche et Ajouter… (plugin `@capawesome/capacitor-app-shortcuts`). Version web : message « micro refusé » qui n'est plus écrasé par « Je n'ai rien entendu ».
+
 ## Nouveautés v3.45.0
 **Appli Android : Google dans l'appli.** La connexion à Google (Agenda et Drive) passe par la fenêtre de compte d'Android (plugin `@capgo/capacitor-social-login`), puisque Google refuse sa fenêtre web dans une appli. La synchro Agenda + Drive fonctionne ensuite comme sur le web, et la session est renouvelée au retour dans l'appli. Nouveau réglage « Qui sonne pour les rappels ? » (Thêta, Google Agenda ou les deux), partagé entre appareils : « Thêta seulement » envoie les rappels à Google Agenda sans alerte, pour éviter la double sonnerie. Prérequis : un identifiant OAuth « Android » (paquet `fr.xaviergougaud.theta` + empreinte SHA-1 de la clé) dans le même projet Google Cloud que l'identifiant web.
 

@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.45.0';
+const VERSION='3.46.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -1961,7 +1961,7 @@ function checkNote(n){ if(n.props.every(p=>p.status!=='pending')){n.status='arch
 function findProp(key){const[nid,pid]=key.split(':');const n=S.notes.find(x=>x.id===nid);return n?[n,n.props.find(p=>p.id===pid)]:[null,null]}
 
 /* ================= Dictée vocale ================= */
-let recFolder=null, rec=null, recOn=false, recWant=false, recBuf='', recInterim='', recMode='jour', recTimer=null;
+let recErr=false, recFolder=null, rec=null, recOn=false, recWant=false, recBuf='', recInterim='', recMode='jour', recTimer=null;
 const SRc=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
 const cleanDict=s=>s.replace(/[ \t]*(?<![\wÀ-ÿ])(?:point à la ligne|retour à la ligne|nouvelle ligne|à la ligne|a la ligne)(?![\wÀ-ÿ])[ \t]*/gi,'\n').replace(/[ \t]*(?<![\wÀ-ÿ])point virgule(?![\wÀ-ÿ])[ \t]*/gi,' ; ').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
 function showLive(){
@@ -1973,7 +1973,7 @@ function recSession(){
   const SR=SRc(); rec=new SR(); rec.lang='fr-FR'; rec.interimResults=true; rec.continuous=!/Android/i.test(navigator.userAgent);
   rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)recBuf+=r[0].transcript.trim()+' ';else interim+=r[0].transcript}recInterim=interim;showLive()};
   rec.onerror=ev=>{
-    if(['not-allowed','service-not-allowed','audio-capture'].includes(ev.error)){recWant=false;toast('🎙️ Micro refusé : autorisez-le dans les réglages de Chrome')}
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(ev.error)){recWant=false;recErr=true;toast(window.THETA_NATIVE?'🎙️ Micro refusé : autorise-le dans Paramètres › Applications › Thêta › Autorisations':'🎙️ Micro refusé : autorisez-le dans les réglages de Chrome')}
     else if(ev.error==='network'){recWant=false;toast('La dictée nécessite une connexion internet')}
   };
   rec.onend=()=>{ if(recInterim){recBuf+=recInterim.trim()+' ';recInterim=''} if(recBuf.trim()) recBuf=recBuf.trimEnd()+' '; if(recWant){try{recSession()}catch(e){finishRec()}} else finishRec(); };
@@ -1981,7 +1981,7 @@ function recSession(){
 }
 function micStart(mode){
   if(!SRc()){toast('Dictée indisponible : ouvrez l\'app dans Chrome');return}
-  recMode=mode; recFolder=todoFolder; recWant=true; recInterim='';
+  recMode=mode; recFolder=todoFolder; recWant=true; recErr=false; recInterim='';
   const ta=$('#noteText'); recBuf=mode==='notes'&&ta&&ta.value.trim()?ta.value.replace(/\s*$/,'\n'):'';
   try{recSession()}catch(e){toast('Dictée : '+e.message);return}
   recOn=true; clearTimeout(recTimer); recTimer=setTimeout(micStop,180000);
@@ -2009,7 +2009,7 @@ function finishRec(){
     const ids=lines.map(l=>{const o={id:uid(),folderId:recFolder,text:l,done:false,images:[],created:Date.now()};S.items.push(o);return o.id});
     save(); render(); toast(`📝 ${plural(ids.length,'élément ajouté','éléments ajoutés')}`,'Annuler',()=>{S.items=S.items.filter(x=>!ids.includes(x.id));save();render()}); return;
   }
-  if(!text){render();toast('Je n\'ai rien entendu');return}
+  if(!text){render();if(!recErr)toast('Je n\'ai rien entendu');recErr=false;return}
   if(!analyzeText(text)){S.draft=text;save();render()}
 }
 function analyzeText(text){

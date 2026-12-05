@@ -81,6 +81,28 @@ if 'com.facebook.sdk.AutoInitEnabled' not in mx:
     mx = mx.replace('</manifest>', '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />\n</manifest>', 1)
 open(mani, 'w', encoding='utf-8').write(mx)
 
+
+# « Partager vers Thêta » : Android propose Thêta pour les textes, liens et images
+mx = open(mani, encoding='utf-8').read()
+if 'android.intent.action.SEND' not in mx:
+    filt = ''.join('            <intent-filter>\n'
+                   f'                <action android:name="android.intent.action.{a}" />\n'
+                   '                <category android:name="android.intent.category.DEFAULT" />\n'
+                   f'                <data android:mimeType="{m}" />\n'
+                   '            </intent-filter>\n' for a, m in [('SEND', 'text/*'), ('SEND', 'image/*'), ('SEND_MULTIPLE', 'image/*')])
+    if mx.count('</activity>') < 1:
+        sys.exit("AndroidManifest.xml inattendu (partage)")
+    mx = mx.replace('</activity>', filt + '        </activity>', 1)
+    open(mani, 'w', encoding='utf-8').write(mx)
+# Le plugin de partage prévient Thêta avant qu'elle soit prête quand elle est lancée par un partage :
+# on lui demande de garder le partage jusqu'à ce que Thêta l'écoute.
+stj = os.path.join(here, 'node_modules', '@capgo', 'capacitor-share-target', 'android', 'src', 'main', 'java', 'app', 'capgo', 'sharetarget', 'CapacitorShareTargetPlugin.java')
+sj = open(stj, encoding='utf-8').read()
+if 'notifyListeners("shareReceived", shareData, true)' not in sj:
+    if sj.count('notifyListeners("shareReceived", shareData)') != 1:
+        sys.exit("CapacitorShareTargetPlugin.java inattendu")
+    open(stj, 'w', encoding='utf-8').write(sj.replace('notifyListeners("shareReceived", shareData)', 'notifyListeners("shareReceived", shareData, true)'))
+
 # Petite icône de notification : un Θ blanc sur fond transparent
 from PIL import ImageDraw
 for d, s in [('mdpi', 24), ('hdpi', 36), ('xhdpi', 48), ('xxhdpi', 72), ('xxxhdpi', 96)]:
@@ -125,5 +147,24 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
 }
 """)
+
+
+# Icônes des raccourcis (appui long sur l'icône) : pastille verte, pictogramme blanc
+K = 4; Z = 192 * K
+def pastille(nom, dessin):
+    im = Image.new('RGBA', (Z, Z), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+    dr.ellipse([0, 0, Z - 1, Z - 1], fill=(15, 118, 110, 255)); dessin(dr)
+    folder = os.path.join(res, 'drawable-nodpi'); os.makedirs(folder, exist_ok=True)
+    im.resize((192, 192), Image.LANCZOS).save(os.path.join(folder, nom + '.png'))
+B = (255, 255, 255, 255); w = 14 * K
+def micro(dr):
+    dr.rounded_rectangle([76 * K, 40 * K, 116 * K, 112 * K], radius=20 * K, fill=B)
+    dr.arc([58 * K, 70 * K, 134 * K, 136 * K], 0, 180, fill=B, width=w)
+    dr.rectangle([89 * K, 134 * K, 103 * K, 156 * K], fill=B)
+def coche(dr):
+    dr.line([(54 * K, 98 * K), (84 * K, 128 * K), (140 * K, 66 * K)], fill=B, width=18 * K, joint='curve')
+def plus(dr):
+    dr.rectangle([86 * K, 50 * K, 106 * K, 142 * K], fill=B); dr.rectangle([50 * K, 86 * K, 142 * K, 106 * K], fill=B)
+pastille('ic_sc_dicter', micro); pastille('ic_sc_tache', coche); pastille('ic_sc_ajouter', plus)
 
 print(f"Prêt : version {name} (code {code}), signature, icônes (fond #%02X%02X%02X)" % bg)

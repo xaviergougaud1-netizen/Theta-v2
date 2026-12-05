@@ -86,9 +86,9 @@ Point de départ : Thêta V2 **3.40.1**, dépôt `xaviergougaud1-netizen/Theta-v
 - Plugin retenu : `@capgo/capacitor-social-login` ~7.20 (mode online, MainActivity modifiée par prepare-android.py). Empreinte SHA-1 de la clé : `D9:71:C6:42:6A:AC:F1:2F:D9:25:BC:51:3B:D2:03:B4:FC:D4:E0:2D`.
 
 Étape 5 · Confort natif (Sonnet, au choix ensuite)
-- [ ] Partager vers Thêta depuis une autre appli (intent Android, remplace le `share_target`).
-- [ ] Dictée 🎙️ fiable (la reconnaissance vocale du navigateur marche mal dans l'appli : plugin natif).
-- [ ] Raccourcis de l'icône (Nouvelle tâche, Note…) et écran qui reste allumé si besoin.
+- [x] Partager vers Thêta depuis une autre appli (intent Android, remplace le `share_target`).
+- [x] Dictée 🎙️ fiable (la reconnaissance vocale du navigateur marche mal dans l'appli : plugin natif).
+- [x] Raccourcis de l'icône (Nouvelle tâche, Note…) (écran allumé : pas nécessaire pour l'instant).
 
 ## Après chaque étape
 - Cocher la case ici, ligne « Nouveautés » dans le README, numéro de version, catalogue « Mes créations » (fiche Thêta : partie « Appli Android »).

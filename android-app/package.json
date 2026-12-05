@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Th\u00eata : appli Android (Capacitor). Le code vient de ../index.html.",
   "dependencies": {
+    "@capacitor-community/speech-recognition": "7.0.1",
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
@@ -11,6 +12,8 @@
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/share": "^7.0.0",
+    "@capawesome/capacitor-app-shortcuts": "7.5.0",
+    "@capgo/capacitor-share-target": "7.0.8",
     "@capgo/capacitor-social-login": "7.19.1"
   }
 }
