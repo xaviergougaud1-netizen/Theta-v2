@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.46.1
+**Appli Android** : la recherche de nouvelle version se fait au plus toutes les 3 heures, au lancement et au retour dans l'appli (au lieu d'une fois par jour).
+
 ## Nouveautés v3.46.0
 **Appli Android : confort natif.** La dictée 🎙️ passe par le moteur vocal d'Android (plugin `@capacitor-community/speech-recognition`, même code de dictée qu'en web). Thêta apparaît dans « Partager » des autres applis pour les textes, liens et photos (plugin `@capgo/capacitor-share-target`), avec la même fiche « Ranger » que la version web. Un appui long sur l'icône propose Dicter, Nouvelle tâche et Ajouter… (plugin `@capawesome/capacitor-app-shortcuts`). Version web : message « micro refusé » qui n'est plus écrasé par « Je n'ai rien entendu ».
 

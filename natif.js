@@ -56,12 +56,12 @@
   }
   function vu(){ try{localStorage.setItem('theta_natif_vu','1')}catch(e){} }
 
-  /* ---------- Mise à jour : une vérification par jour ---------- */
+  /* ---------- Mise à jour : vérification au plus toutes les 3 h (au lancement et au retour dans l'appli) ---------- */
   function vnum(v){var p=String(v).replace(/^[^0-9]*/,'').split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)}
   function verifierMaj(){
     try{
-      var j=new Date().toISOString().slice(0,10);
-      if(localStorage.getItem('theta_natif_maj')===j) return;
+      var j=Date.now(), av=+localStorage.getItem('theta_natif_maj')||0;
+      if(document.getElementById('natifMaj')||j-av<3*3600e3) return;
       fetch('https://api.github.com/repos/xaviergougaud1-netizen/Theta-v2/releases?per_page=10').then(function(r){return r.ok?r.json():[]}).then(function(rs){
         localStorage.setItem('theta_natif_maj',j);
         var best=null;
@@ -87,6 +87,7 @@
       A.natifVide=function(){ vu(); closeSheet() };
     }
     premierLancement(); verifierMaj();
+    if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) verifierMaj() });
   },1500) });
 
   /* ---------- Google : connexion native (le navigateur intégré est refusé par Google) ---------- */
