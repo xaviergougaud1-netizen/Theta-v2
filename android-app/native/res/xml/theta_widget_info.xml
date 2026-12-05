@@ -11,4 +11,6 @@
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/theta_widget"
     android:previewLayout="@layout/theta_widget"
-    android:description="@string/theta_widget_desc" />
+    android:description="@string/theta_widget_desc"
+    android:configure="fr.xaviergougaud.theta.ThetaWidgetConfig"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

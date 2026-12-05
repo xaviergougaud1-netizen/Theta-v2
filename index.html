@@ -501,7 +501,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.50.0';
+const VERSION='3.51.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -3022,6 +3022,7 @@ document.addEventListener('click',e=>{
   if(el.tagName!=='A') e.preventDefault();
   f(el.dataset.id,el,e);
 },true);
+window.THETA_C=C; // natif.js y ajoute ses gestionnaires (réglages des widgets) : dans natif.js, « C » désigne Capacitor
 document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(el&&C[el.dataset.c])C[el.dataset.c](el)});
 let draftT;
 document.addEventListener('input',e=>{if(e.target.id==='placeIn'&&S.settings.mapsKey){clearTimeout(placeT);const v=e.target.value;placeT=setTimeout(()=>placeSuggest(v),280);return}if(e.target.dataset&&e.target.dataset.step){const st=sheetSteps.find(x=>x.id===e.target.dataset.step);if(st)st.t=e.target.value;return}if(e.target.id==='q'){searchRender(e.target.value);return}if(e.target.id==='noteText'){S.draft=e.target.value;clearTimeout(draftT);draftT=setTimeout(save,400)}});

@@ -13,7 +13,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:paddingBottom="4dp">
+        <LinearLayout
+            android:id="@+id/tw_titlebox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -32,6 +41,33 @@
             android:textStyle="bold"
             android:singleLine="true"
             android:ellipsize="end" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/tw_plus"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="＋"
+            android:textColor="#EEF1F7"
+            android:textSize="20sp"
+            android:contentDescription="Ajouter" />
+        <TextView
+            android:id="@+id/tw_mic"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="🎙️"
+            android:textSize="16sp"
+            android:contentDescription="Dicter" />
+        <TextView
+            android:id="@+id/tw_cfg"
+            android:layout_width="30dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="⚙"
+            android:textColor="#959DB0"
+            android:textSize="15sp"
+            android:contentDescription="Réglages du widget" />
     </LinearLayout>
 
     <ListView

@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.51.0
+**Widget paramétrable, avec ＋ et 🎙️.** Chaque widget Thêta a ses propres réglages : Réglages › 🧩 Widgets (dans l'appli), ou directement depuis le widget (⚙ dans son en-tête, ou appui long › ✏️ sur Android 12 et plus). On y choisit les parties affichées (En retard, Rappels, Événements, Tâches : une seule ou plusieurs) et leur ordre (flèches ↑ ↓), un titre (« Agenda »…), le fond (sombre, clair ou transparent) et les boutons ＋ Ajouter et 🎙️ Dicter, avec un aperçu en direct. Pour un widget par partie, pose plusieurs widgets. Un réglage « Par défaut » vaut pour les nouveaux widgets. Ces réglages restent propres au téléphone.
+
 ## Nouveautés v3.50.0
 **Widget « Thêta · Aujourd'hui » (appli Android).** Appui long sur l'écran d'accueil › Widgets › Thêta : un widget (4 × 2 cases, redimensionnable) montre la journée en cours : en retard, rappels, événements (sans les masqués) et tâches, chacun avec sa pastille de couleur et son heure. Toucher une ligne ouvre Thêta sur l'écran Jour, la ligne entourée ; toucher le titre ouvre Jour. Il se met à jour quelques secondes après chaque modification ou synchro, et passe tout seul au nouveau jour après minuit, même sans ouvrir Thêta (les 7 prochains jours sont déjà calculés). Fond sombre, lisible en mode clair comme en mode sombre.
 

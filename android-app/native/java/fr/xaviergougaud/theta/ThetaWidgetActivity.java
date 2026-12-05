@@ -6,24 +6,27 @@ import android.net.Uri;
 import android.os.Bundle;
 
 /** Activité invisible : un toucher sur le widget ouvre Thêta avec l'adresse
- *  fr.xaviergougaud.theta://widget/open?k=tache|rappel|evt&id=…&day=… (lue par natif.js, événement appUrlOpen). */
+ *  fr.xaviergougaud.theta://widget/<go>?… (lue par natif.js, événement appUrlOpen).
+ *  go = open (k=tache|rappel|evt, id, day), ajouter, dicter, reglages (id du widget). */
 public class ThetaWidgetActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
-        Uri.Builder u = new Uri.Builder().scheme("fr.xaviergougaud.theta").authority("widget").path("/open");
+        String go = in == null ? null : in.getStringExtra("go");
+        if (!"ajouter".equals(go) && !"dicter".equals(go) && !"reglages".equals(go)) go = "open";
+        Uri.Builder u = new Uri.Builder().scheme("fr.xaviergougaud.theta").authority("widget").path("/" + go);
         if (in != null) {
             for (String c : new String[]{"k", "id", "day"}) {
                 String v = in.getStringExtra(c);
                 if (v != null && v.length() > 0) u.appendQueryParameter(c, v);
             }
         }
-        Intent go = new Intent(this, MainActivity.class);
-        go.setAction(Intent.ACTION_VIEW);
-        go.setData(u.build());
-        go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(go);
+        Intent i = new Intent(this, MainActivity.class);
+        i.setAction(Intent.ACTION_VIEW);
+        i.setData(u.build());
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(i);
         finish();
     }
 }

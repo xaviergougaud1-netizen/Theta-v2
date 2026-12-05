@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -53,7 +54,7 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
         String j = jour();
         JSONObject d = donnees(ctx);
         boolean aJour = d != null && d.optJSONObject("days") != null && d.optJSONObject("days").has(j);
-        String titre = "Aujourd'hui · " + new SimpleDateFormat("EEE d MMM", Locale.FRENCH).format(new Date());
+        String date = new SimpleDateFormat("EEE d MMM", Locale.FRENCH).format(new Date());
         String pied = "";
         if (aJour) {
             String hm = d.optString("hm", "");
@@ -61,10 +62,19 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
             if (hm.length() > 0) pied = j.equals(jg) ? "Mis à jour à " + hm : "Mis à jour le " + jg.substring(Math.min(8, jg.length())) + "/" + (jg.length() >= 7 ? jg.substring(5, 7) : "") + " à " + hm;
         }
         for (int id : ids) {
+            ThetaWidgetCfg c = ThetaWidgetCfg.de(ctx, id);
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.theta_widget);
-            rv.setTextViewText(R.id.tw_title, titre);
+            rv.setInt(R.id.tw_root, "setBackgroundResource", c.fondRes());
+            rv.setTextViewText(R.id.tw_title, (c.titre.length() > 0 ? c.titre : "Aujourd'hui") + " · " + date);
+            rv.setTextColor(R.id.tw_title, c.texte());
             rv.setTextViewText(R.id.tw_foot, pied);
+            rv.setTextColor(R.id.tw_foot, c.discret());
             rv.setTextViewText(R.id.tw_empty, aJour ? "Rien de prévu aujourd'hui 🎉" : "Ouvre Thêta pour mettre à jour");
+            rv.setTextColor(R.id.tw_empty, c.discret());
+            rv.setTextColor(R.id.tw_plus, c.texte());
+            rv.setTextColor(R.id.tw_cfg, c.discret());
+            rv.setViewVisibility(R.id.tw_plus, c.plus ? View.VISIBLE : View.GONE);
+            rv.setViewVisibility(R.id.tw_mic, c.micro ? View.VISIBLE : View.GONE);
 
             Intent svc = new Intent(ctx, ThetaWidgetService.class);
             svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
@@ -75,18 +85,27 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
 
             Intent ligne = new Intent(ctx, ThetaWidgetActivity.class);
             ligne.putExtra("go", "open");
-            rv.setPendingIntentTemplate(R.id.tw_list, PendingIntent.getActivity(ctx, 1000 + id, ligne, flagsMutable()));
+            rv.setPendingIntentTemplate(R.id.tw_list, PendingIntent.getActivity(ctx, id * 10 + 1, ligne, flagsMutable()));
 
-            Intent ouvrir = new Intent(ctx, ThetaWidgetActivity.class);
-            ouvrir.putExtra("go", "open");
-            PendingIntent pi = PendingIntent.getActivity(ctx, 2000 + id, ouvrir, flagsImmutable());
-            rv.setOnClickPendingIntent(R.id.tw_head, pi);
+            PendingIntent pi = bouton(ctx, id, 2, "open");
+            rv.setOnClickPendingIntent(R.id.tw_titlebox, pi);
             rv.setOnClickPendingIntent(R.id.tw_empty, pi);
+            rv.setOnClickPendingIntent(R.id.tw_plus, bouton(ctx, id, 3, "ajouter"));
+            rv.setOnClickPendingIntent(R.id.tw_mic, bouton(ctx, id, 4, "dicter"));
+            rv.setOnClickPendingIntent(R.id.tw_cfg, bouton(ctx, id, 5, "reglages"));
 
             mgr.updateAppWidget(id, rv);
         }
         mgr.notifyAppWidgetViewDataChanged(ids, R.id.tw_list);
         alarmeMinuit(ctx);
+    }
+
+    /** Bouton de l'en-tête : ouvre Thêta (open, ajouter, dicter, reglages de ce widget). */
+    static PendingIntent bouton(Context ctx, int id, int n, String go) {
+        Intent i = new Intent(ctx, ThetaWidgetActivity.class);
+        i.putExtra("go", go);
+        if ("reglages".equals(go)) i.putExtra("id", String.valueOf(id));
+        return PendingIntent.getActivity(ctx, id * 10 + n, i, flagsImmutable());
     }
 
     /** Une alarme juste après minuit (1 min) pour passer au nouveau jour sans ouvrir Thêta. */

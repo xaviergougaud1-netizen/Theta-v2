@@ -8,6 +8,8 @@
    Étape 5 : SpeechRecognition natif (même interface que le web), partage entrant (shareSheet), raccourcis d'icône.
    Widget « Thêta · Aujourd'hui » (v3.50) : widgetData() → plugin ThetaWidget.setData ; un toucher sur une ligne
    ouvre fr.xaviergougaud.theta://widget/open?k=…&id=…&day=… (événement appUrlOpen) → Jour, ligne entourée.
+   v3.51 : réglages par widget (S.settings.widgets[id], widgetDefaut ; propres à l'appareil) → ThetaWidget.setConfigs ;
+   widget/ajouter, widget/dicter (boutons ＋ 🎙️), widget/reglages?id=N (⚙ ou appui long › ✏️) → Réglages › 🧩 Widgets.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -267,13 +269,16 @@
     },400);
   }
   function ouvrirWidget(url){
-    var m=/^fr\.xaviergougaud\.theta:\/\/widget\/open\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
-    var q={}; String(m[1]||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); q[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')) });
+    var m=/^fr\.xaviergougaud\.theta:\/\/widget\/(open|ajouter|dicter|reglages)\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
+    var cible=m[1];
+    if(cible==='ajouter'||cible==='dicter'){ raccourci({shortcutId:cible}); return true; }
+    var q={}; String(m[2]||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); q[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')) });
     var essai=0;
     (function go(){
       if(typeof A==='undefined'||typeof render!=='function'){ if(essai++<40) return setTimeout(go,250); return; }
       try{
         if(typeof closeSheet==='function') closeSheet();
+        if(cible==='reglages'){ ouvrirReglagesWidget(q.id); return; }
         var off=0; if(q.day&&/^\d{4}-\d\d-\d\d$/.test(q.day)) off=Math.max(0,Math.min(6,Math.round((parseD(q.day)-parseD(today()))/864e5)));
         jourOff=off; view='jour'; sub=null; render();
         var a={tache:'editTask',rappel:'editRem',evt:'editEvent'}[q.k];
@@ -282,6 +287,109 @@
     })();
     return true;
   }
+  /* ---------- Réglages des widgets (v3.51) : propres à l'appareil (pas dans SYNC_PREFS) ---------- */
+  var WPARTS={retard:['En retard','#ef4444'],rappels:['Rappels','#f59e0b'],evts:['Événements','#60a5fa'],taches:['Tâches','#2dd4bf']},
+      WORD=['retard','rappels','evts','taches'], wIds=null, wCfgLast='';
+  function wNorm(c){
+    c=c||{};
+    var o=(Array.isArray(c.ordre)?c.ordre:[]).filter(function(k,i,a){return WORD.indexOf(k)>=0&&a.indexOf(k)===i});
+    WORD.forEach(function(k){ if(o.indexOf(k)<0) o.push(k) });
+    var p=Array.isArray(c.parts)?o.filter(function(k){return c.parts.indexOf(k)>=0}):o.slice(); if(!p.length) p=o.slice();
+    return {ordre:o, parts:p, titre:String(c.titre||'').trim().slice(0,40), fond:['clair','transparent'].indexOf(c.fond)>=0?c.fond:'sombre',
+      chk:c.chk!==false, plus:c.plus!==false, micro:c.micro!==false};
+  }
+  function wCfg(id){ var s=S.settings; return id==='defaut'?wNorm(s.widgetDefaut):wNorm((s.widgets||{})[id]||s.widgetDefaut); }
+  function envoyerConfigs(){
+    if(!WG||!WG.setConfigs||typeof S==='undefined') return Promise.resolve(false);
+    var o={defaut:wCfg('defaut')}; Object.keys(S.settings.widgets||{}).forEach(function(k){ o[k]=wCfg(k) });
+    var j=JSON.stringify(o); if(j===wCfgLast) return Promise.resolve(false);
+    wCfgLast=j;
+    return WG.setConfigs({json:j}).then(function(){return true},function(){ wCfgLast=''; return false });
+  }
+  function wSet(id,c){
+    c=wNorm(c);
+    if(id==='defaut') S.settings.widgetDefaut=c; else { S.settings.widgets=S.settings.widgets||{}; S.settings.widgets[id]=c; }
+    save(); envoyerConfigs(); majWidgetsReg();
+  }
+  function lireIds(){
+    if(!WG||!WG.getWidgetIds) return Promise.resolve([]);
+    return WG.getWidgetIds().then(function(r){ wIds=((r&&r.ids)||[]).map(String); return wIds },function(){ return wIds||[] });
+  }
+  function wApercu(c){
+    var cl=c.fond==='clair', tr=c.fond==='transparent', fg=cl?'#141821':'#eef1f7', mu=cl?'#5d6577':(tr?'#dde3ee':'#959db0');
+    var bg=cl?'rgba(255,255,255,.95)':(tr?'rgba(0,0,0,.25)':'rgba(23,26,34,.92)'), j=widgetData().days[today()], h='';
+    c.parts.forEach(function(k){
+      var a=j[k]; if(!a.length) return;
+      if(c.parts.length>1) h+='<div style="font-size:10px;font-weight:700;text-transform:uppercase;color:'+mu+';margin-top:5px">'+WPARTS[k][0]+' · '+a.length+'</div>';
+      a.slice(0,3).forEach(function(l){ h+='<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0"><span style="color:'+WPARTS[k][1]+'">●</span><span style="width:40px;color:'+mu+';font-size:11px">'+esc(l.h||(k==='evts'?'Journée':''))+'</span><span style="flex:1;color:'+fg+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(l.t)+'</span></div>' });
+      if(a.length>3) h+='<div style="font-size:11px;color:'+mu+';padding-left:22px">… '+(a.length-3)+' de plus</div>';
+    });
+    var dt=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+    return '<div style="padding:10px;border-radius:14px;margin:8px 0;background:'+(tr?'linear-gradient(135deg,#4b6cb7,#182848)':'transparent')+'">'+
+      '<div class="wg-apercu" style="background:'+bg+';border-radius:16px;padding:10px 12px;'+(cl?'border:1px solid rgba(10,20,40,.14)':'')+'">'+
+      '<div style="display:flex;align-items:center;gap:8px;color:'+fg+';font-weight:700;font-size:14px"><span style="color:#2dd4bf">Θ</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc((c.titre||'Aujourd\'hui')+' · '+dt)+'</span>'+
+      (c.plus?'<span>＋</span>':'')+(c.micro?'<span>🎙️</span>':'')+'<span style="color:'+mu+'">⚙</span></div>'+
+      (h||'<div style="text-align:center;color:'+mu+';font-size:13px;padding:14px 0">Rien de prévu aujourd\'hui 🎉</div>')+'</div></div>';
+  }
+  function wBloc(id,nom){
+    var c=wCfg(id), propre=id!=='defaut'&&S.settings.widgets&&S.settings.widgets[id];
+    var parts=c.ordre.map(function(k,i){
+      return '<div class="srow" style="gap:6px"><input type="checkbox" data-c="wgPart" data-id="'+id+'" data-v="'+k+'" '+(c.parts.indexOf(k)>=0?'checked':'')+' aria-label="'+WPARTS[k][0]+'">'+
+        '<span class="grow"><span style="color:'+WPARTS[k][1]+'">●</span> '+WPARTS[k][0]+'</span>'+
+        '<button type="button" class="btn sm ghost" data-a="wgMove" data-id="'+id+'" data-v="'+k+'|-1" '+(i?'':'disabled')+' aria-label="Monter">↑</button>'+
+        '<button type="button" class="btn sm ghost" data-a="wgMove" data-id="'+id+'" data-v="'+k+'|1" '+(i<3?'':'disabled')+' aria-label="Descendre">↓</button></div>';
+    }).join('');
+    var sw=function(f,l){ return '<div class="srow"><span class="grow">'+l+'</span><input type="checkbox" class="sw" data-c="wgSet" data-id="'+id+'" data-f="'+f+'" '+(c[f]?'checked':'')+'></div>' };
+    return '<div class="wgbloc" id="wg-'+id+'" style="border-top:1px solid var(--line);padding-top:10px;margin-top:12px"><b>'+esc(nom)+'</b>'+
+      (id==='defaut'?'<div class="small muted">Pour chaque nouveau widget, et pour ceux que tu n\'as pas réglés.</div>':(propre?'':'<div class="small muted">Suit le réglage par défaut.</div>'))+
+      wApercu(c)+'<div class="small muted" style="margin-top:4px">Parties affichées (au moins une), dans cet ordre :</div>'+parts+
+      '<label class="fld"><span>Titre</span><input type="text" data-c="wgSet" data-id="'+id+'" data-f="titre" maxlength="40" placeholder="Aujourd\'hui" value="'+esc(c.titre)+'"></label>'+
+      '<label class="fld"><span>Fond</span><select data-c="wgSet" data-id="'+id+'" data-f="fond">'+[['sombre','Sombre'],['clair','Clair'],['transparent','Transparent']].map(function(o){return '<option value="'+o[0]+'" '+(c.fond===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
+      sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
+      (propre?'<button type="button" class="btn sm ghost" data-a="wgReset" data-id="'+id+'" style="margin-top:6px">Revenir au réglage par défaut</button>':'')+'</div>';
+  }
+  function widgetRegHtml(){
+    if(!WG) return '';
+    return '<div class="sec">🧩 Widgets</div><div class="card"><div class="small muted">Pose un widget : appui long sur l\'écran d\'accueil › Widgets › Thêta. '+
+      'Pour un widget par partie, pose plusieurs widgets et choisis une partie dans chacun. Le ⚙ du widget (ou appui long › ✏️) ouvre directement ses réglages. Réglages propres à ce téléphone.</div>'+
+      '<div id="wgRegs"><div class="small muted" style="margin-top:8px">Chargement…</div></div></div>';
+  }
+  function majWidgetsReg(){
+    var el=document.getElementById('wgRegs'); if(!el) return;
+    var ids=wIds||[];
+    el.innerHTML=ids.map(function(id,i){ var t=wCfg(id).titre; return wBloc(id,'Widget '+(i+1)+(t?' · '+t:'')) }).join('')+
+      (ids.length?'':'<p class="small muted" style="margin-top:10px">Aucun widget posé pour l\'instant.</p>')+wBloc('defaut','Par défaut');
+  }
+  function widgetAfter(){ if(document.getElementById('wgRegs')){ majWidgetsReg(); lireIds().then(majWidgetsReg); } }
+  function ouvrirReglagesWidget(id){
+    if(typeof A==='undefined'||!A.goSub) return;
+    A.goSub('reglages');
+    lireIds().then(function(){
+      var h=[].slice.call(document.querySelectorAll('#main .sec')).filter(function(x){return /🧩/.test(x.textContent)})[0];
+      if(h&&!h.classList.contains('open')) h.click();
+      majWidgetsReg();
+      var b=document.getElementById('wg-'+(id&&wIds.indexOf(String(id))>=0?id:'defaut'));
+      if(b){ b.scrollIntoView({block:'start'}); scrollBy(0,-90); b.style.outline='3px solid var(--accent,#2dd4bf)'; b.style.borderRadius='10px'; setTimeout(function(){b.style.outline=''},3000); }
+    });
+  }
+  window.addEventListener('load',function(){
+    var CHG=window.THETA_C;   // les gestionnaires « change » de Thêta (C d'index.html ; ici C = Capacitor)
+    if(!WG||typeof A==='undefined'||!CHG) return;
+    A.wgMove=function(id,el){
+      var v=String(el.dataset.v).split('|'), c=wCfg(id), i=c.ordre.indexOf(v[0]), j=i+(+v[1]);
+      if(i<0||j<0||j>3) return;
+      c.ordre[i]=c.ordre[j]; c.ordre[j]=v[0]; wSet(id,c);
+    };
+    A.wgReset=function(id){ if(S.settings.widgets) delete S.settings.widgets[id]; save(); envoyerConfigs(); majWidgetsReg(); };
+    CHG.wgPart=function(el){
+      var id=el.dataset.id, k=el.dataset.v, c=wCfg(id), p=c.parts.filter(function(x){return x!==k});
+      if(el.checked) p.push(k);
+      if(!p.length){ el.checked=true; if(typeof toast==='function') toast('Garde au moins une partie'); return; }
+      c.parts=p; wSet(id,c);
+    };
+    CHG.wgSet=function(el){ var id=el.dataset.id, c=wCfg(id); c[el.dataset.f]=el.type==='checkbox'?el.checked:el.value; wSet(id,c); };
+  });
+
   if(App){
     App.addListener('appUrlOpen',function(e){ ouvrirWidget(e&&e.url) });
     App.addListener('appStateChange',function(st){ if(st&&!st.isActive){ clearTimeout(wT); envoyerWidget(true); } });
@@ -292,11 +400,11 @@
       if(typeof orig==='function'&&!orig.__widget){
         var w=function(){var r=orig.apply(this,arguments);widgetBientot();return r}; w.__widget=1; if(orig.__natif) w.__natif=1; window.save=w;
       }
-      envoyerWidget(true);
+      envoyerConfigs(); envoyerWidget(true);
       setInterval(function(){ envoyerWidget(false) },10*60e3);   // nouveau jour, rappel passé
     },1500);
   });
-  window.__natifWidget={widgetData:widgetData,envoyer:envoyerWidget,ouvrir:ouvrirWidget};
+  window.__natifWidget={widgetData:widgetData,envoyer:envoyerWidget,ouvrir:ouvrirWidget,cfg:wCfg,configs:envoyerConfigs,regHtml:widgetRegHtml,after:widgetAfter};
 
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;
@@ -420,7 +528,8 @@
       '<div class="small muted" style="margin-top:8px">Si une sonnerie manque : Paramètres Android › Applis › Thêta › Batterie › « Sans restriction ».</div></div>'+
       '<div class="sec">⬆️ Mise à jour de l\'appli</div><div class="card"><div class="small muted">Thêta cherche seule une nouvelle version au lancement et au retour dans l\'appli (au plus toutes les 3 heures).</div>'+
       '<div id="natifMajEtat" class="small muted" style="margin-top:8px"></div>'+
-      '<div style="margin-top:10px"><button class="btn primary" data-a="natifMaj">⬆️ Chercher une mise à jour</button></div></div>';
+      '<div style="margin-top:10px"><button class="btn primary" data-a="natifMaj">⬆️ Chercher une mise à jour</button></div></div>'+
+      widgetRegHtml();
   };
   function majEtat(){
     var el=document.getElementById('natifState'); if(!el) return;
@@ -431,7 +540,7 @@
       var b=document.createElement('button'); b.id='natifAsk'; b.className='btn primary'; b.style.marginTop='8px'; b.textContent='Autoriser les notifications'; b.setAttribute('data-a','natifAsk'); el.appendChild(b);
     }
   }
-  window.natifAfter=function(){ etat().then(majEtat); majEtat(); majEtatVersion(); };
+  window.natifAfter=function(){ etat().then(majEtat); majEtat(); majEtatVersion(); widgetAfter(); };
 
   function brancher(){
     if(typeof A==='undefined'||typeof S==='undefined') return;

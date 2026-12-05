@@ -130,19 +130,26 @@ Notes de réalisation (v3.50.0) :
 - Vérification Java hors SDK : javac avec android-all 15 (Robolectric) + Capacitor core 7.6.11 + petits substituts (androidx, social login, R tiré des XML) ; `prepare-android.py` essayé deux fois de suite sur un faux projet (idempotent).
 - Test `etape3` : la page rechargée voit parfois un localStorage vide (course de Chromium sur file://, déjà présente avant) → fonction `recharger()` dans le test.
 
-## Étape 5 · Widget paramétrable, ＋ et 🎙️ (v3.51.0)
+## Étape 5 · Widget paramétrable, ＋ et 🎙️ (v3.51.0) ✅
 Fichiers : natif.js, index.html (Réglages, petit crochet), `android-app/native/`, prepare-android.py.
-- [ ] Réglage par widget, propre à l'appareil : `S.settings.widgets = {[idWidget]: {parts:['retard','taches','rappels','evts'], ordre, titre:'', fond:'sombre'|'clair'|'transparent', chk:true, plus:true, micro:true}}` + `S.settings.widgetDefaut` (même forme) pour les nouveaux widgets. Envoyé au plugin par `ThetaWidget.setConfigs({json})` (SharedPreferences `theta_widget`, clé `configs`) ; un widget sans réglage prend `widgetDefaut` (par défaut : les 4 parties, ✓, ＋ et 🎙️).
-- [ ] Réglages › 🧩 Widgets (section repliable, seulement dans l'appli) : « Par défaut » puis un bloc par widget posé (`getWidgetIds()`), nommé par son titre ou « Widget 1, 2… » : cases des parties (au moins une), ordre des parties (flèches ↑ ↓ au doigt), titre libre (vide = « Aujourd'hui »), fond, cases ✓ / ＋ / 🎙️. Aperçu en direct au-dessus des options (HTML qui imite le widget). Aide : « Pour un widget par partie, pose plusieurs widgets et choisis une partie dans chacun. »
-- [ ] Ouvrir ces réglages depuis le widget : `theta_widget_info.xml` avec `android:configure` = `ThetaWidgetActivity` et `widgetFeatures="reconfigurable|configuration_optional"` (Android 12+ : appui long sur le widget › ✏️ Paramètres). L'activité renvoie `RESULT_OK` + `EXTRA_APPWIDGET_ID` puis ouvre `fr.xaviergougaud.theta://widget/reglages?id=N` → Thêta ouvre directement le bloc de ce widget. Ajouter aussi une petite ⚙ dans l'en-tête du widget (Android 11 et moins n'ont pas l'appui long).
-- [ ] En-tête du widget : boutons ＋ et 🎙️ (selon le réglage) → `widget/ajouter` et `widget/dicter` → réutiliser `raccourci()` de natif.js (`A.quickAdd()`, `A.mic`).
-- [ ] Provider : ne dessine que les parties choisies, dans l'ordre choisi, avec un petit intertitre par partie quand il y en a plusieurs ; fond selon le réglage.
+- [x] Réglage par widget, propre à l'appareil : `S.settings.widgets = {[idWidget]: {parts:['retard','taches','rappels','evts'], ordre, titre:'', fond:'sombre'|'clair'|'transparent', chk:true, plus:true, micro:true}}` + `S.settings.widgetDefaut` (même forme) pour les nouveaux widgets. Envoyé au plugin par `ThetaWidget.setConfigs({json})` (SharedPreferences `theta_widget`, clé `configs`) ; un widget sans réglage prend `widgetDefaut` (par défaut : les 4 parties, ✓, ＋ et 🎙️).
+- [x] Réglages › 🧩 Widgets (section repliable, seulement dans l'appli) : « Par défaut » puis un bloc par widget posé (`getWidgetIds()`), nommé par son titre ou « Widget 1, 2… » : cases des parties (au moins une), ordre des parties (flèches ↑ ↓ au doigt), titre libre (vide = « Aujourd'hui »), fond, cases ✓ / ＋ / 🎙️. Aperçu en direct au-dessus des options (HTML qui imite le widget). Aide : « Pour un widget par partie, pose plusieurs widgets et choisis une partie dans chacun. »
+- [x] Ouvrir ces réglages depuis le widget : `theta_widget_info.xml` avec `android:configure` = `ThetaWidgetActivity` et `widgetFeatures="reconfigurable|configuration_optional"` (Android 12+ : appui long sur le widget › ✏️ Paramètres). L'activité renvoie `RESULT_OK` + `EXTRA_APPWIDGET_ID` puis ouvre `fr.xaviergougaud.theta://widget/reglages?id=N` → Thêta ouvre directement le bloc de ce widget. Ajouter aussi une petite ⚙ dans l'en-tête du widget (Android 11 et moins n'ont pas l'appui long).
+- [x] En-tête du widget : boutons ＋ et 🎙️ (selon le réglage) → `widget/ajouter` et `widget/dicter` → réutiliser `raccourci()` de natif.js (`A.quickAdd()`, `A.mic`).
+- [x] Provider : ne dessine que les parties choisies, dans l'ordre choisi, avec un petit intertitre par partie quand il y en a plusieurs ; fond selon le réglage.
 - **Tests** : configurations seule partie / plusieurs / ordre inversé ; deux widgets aux réglages différents (faux `getWidgetIds` → [11, 12]) ; widget inconnu → défaut ; uris `widget/reglages`, `widget/ajouter`, `widget/dicter` ; réglages hors de `SYNC_PREFS` (ne partent pas sur Drive) ; rechargement : réglages conservés. Workflow au vert.
 - **Xavier teste** :
   1. Pose un 2e widget Thêta. Appui long dessus › ✏️ (ou ⚙) : Thêta s'ouvre sur ses réglages.
   2. Garde seulement « Événements », titre « Agenda », fond transparent : le widget change en quelques secondes.
   3. Sur le 1er widget, garde « Tâches en retard » et « Tâches du jour », retire 🎙️.
   4. Touche ＋ sur un widget : menu Ajouter. Touche 🎙️ : la dictée démarre.
+
+Notes de réalisation (v3.51.0) :
+- Réglages stockés `{ordre:[4 parties], parts:[choisies], titre, fond, chk, plus, micro}` ; Java : `ThetaWidgetCfg` (lecture, repli sur « defaut »). L'en-tête du widget : zone titre (ouvre Jour), ＋, 🎙️, ⚙ (toujours là).
+- Configuration : activité séparée `ThetaWidgetConfig` (exportée, filtre APPWIDGET_CONFIGURE) ; `ThetaWidgetActivity` reste non exportée (elle servira au ✓ de l'étape 6). Avant Android 12, poser le widget ouvre ses réglages dans Thêta (le widget est quand même ajouté).
+- Dans natif.js, `C` désigne Capacitor : index.html expose ses gestionnaires « change » en `window.THETA_C` (seul changement d'index.html avec VERSION).
+- Fond transparent : voile noir à 25 % pour garder le texte lisible.
+- Tests : `recharger()` mis en commun dans `faux-google.js` (course du localStorage au rechargement).
 
 ## Étape 6 · Cocher ✓ depuis le widget (v3.52.0)
 Étape délicate (file d'actions appliquée plus tard) : relire l'étape 2 de `dev/PLAN.md` (actions des notifications), même principe.

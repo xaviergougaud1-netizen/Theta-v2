@@ -54,4 +54,14 @@ async function appareil(browser,g,nom,opts={}){
     tache:id=>page.evaluate(id=>{const x=S.tasks.find(x=>x.id===id);return x?JSON.parse(JSON.stringify(x)):null},id),
     remp:()=>page.evaluate(()=>rempLire())};
 }
-module.exports={fauxGoogle,appareil,INDEX};
+/* Recharger la page sans perdre les données : sur file://, Chromium fait parfois démarrer la page rechargée
+   avec un localStorage vide (course du harnais, pas un défaut de Thêta) → on remet l'état et on recommence. */
+async function recharger(X,pret=()=>typeof S!=='undefined'){
+  const avant=await X.ev(()=>localStorage.getItem('theta_v2_state'));
+  for(let i=0;i<5;i++){
+    await X.page.reload(); await X.page.waitForFunction(pret);
+    if(await X.ev(v=>localStorage.getItem('theta_v2_state')===v||JSON.parse(localStorage.getItem('theta_v2_state')||'{}').settings?.clientId===JSON.parse(v).settings.clientId,avant)) return;
+    await X.ev(v=>localStorage.setItem('theta_v2_state',v),avant); await new Promise(r=>setTimeout(r,300));
+  }
+}
+module.exports={fauxGoogle,appareil,recharger,INDEX};

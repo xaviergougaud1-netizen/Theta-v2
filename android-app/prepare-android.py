@@ -195,7 +195,13 @@ if 'ThetaWidgetProvider' not in mx:
             '        </receiver>\n'
             '        <service android:name=".ThetaWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />\n'
             '        <activity android:name=".ThetaWidgetActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="false"\n'
-            '            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />\n')
+            '            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />\n'
+            '        <activity android:name=".ThetaWidgetConfig" android:theme="@android:style/Theme.NoDisplay" android:exported="true"\n'
+            '            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />\n'
+            '            </intent-filter>\n'
+            '        </activity>\n')
     if mx.count('</application>') != 1:
         sys.exit("AndroidManifest.xml inattendu (widget)")
     mx = mx.replace('</application>', decl + '    </application>', 1)
