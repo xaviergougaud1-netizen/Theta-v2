@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.47.2
+**Synchro : la version gagnante ne se fait plus écraser par Google Agenda.** Quand deux appareils modifiaient la même tâche, l'appareil qui avait déjà envoyé sa version à l'agenda la laissait là ; l'autre appareil la relisait ensuite depuis l'agenda et revenait à la version perdante (« Essai B partout » alors que « Essai A » était plus récent). Désormais la version gagnante est renvoyée à l'agenda juste après la fusion.
+
 ## Nouveautés v3.47.1
 **Appli Android : mise à jour plus fiable.** Une erreur de GitHub (réseau, limite d'appels) ne bloque plus la recherche pendant 3 heures : seule une réponse correcte compte comme « vérifié ». Nouveau bouton « ⬆️ Chercher une mise à jour » dans Réglages › Mise à jour de l'appli (ignore la limite de 3 h et le « Plus tard », dit « à jour » ou affiche le bandeau), avec la version installée et l'heure de la dernière recherche.
 

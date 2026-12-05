@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.47.1';
+const VERSION='3.47.2';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -2206,6 +2206,7 @@ async function sync(interactive){
       S.tasks.forEach(x=>{if(x.gid&&x.calId===c.id&&x.sync!=='pending'&&x.date>=minD&&x.date<=maxD&&!seen.has(x.gid)){x.gid=null;x.sync=null;x.noSync=true}});
     }
     S.settings.lastSync=Date.now(); if(!incr) S.settings.lastFullSync=Date.now(); save();
+    needPush=false;
     // 5. synchro complète des données entre appareils (Google Drive)
     if(S.settings.driveSync&&hasDrive()){ try{ down+=await driveSync() }catch(err){ if(err.message==='auth') throw err; console.warn(err) } }
     if(S.settings.driveBackup&&hasDrive()&&(!S.settings.lastDriveBackup||Date.now()-S.settings.lastDriveBackup>20*36e5)){
@@ -2216,7 +2217,7 @@ async function sync(interactive){
   }catch(err){
     if(err.message==='auth'){ if(interactive) toast('Session Google expirée : reconnectez-vous'); }
     else toast('⚠️ '+err.message);
-  }finally{ syncing=false; save(); if(!sheetOpen) render(); }
+  }finally{ syncing=false; save(); if(!sheetOpen) render(); if(needPush){ needPush=false; setTimeout(()=>{ if(autoSyncOk()) sync(false) },800); } }
 }
 
 /* ================= Google Maps : suggestions de lieux ================= */
@@ -2276,7 +2277,7 @@ function rempAjouter(c,rec,de){
 }
 const recKey=r=>JSON.stringify(r,(k,v)=>SKIP_KEYS.has(k)?undefined:v);
 const prefPick=()=>{const o={};SYNC_PREFS.forEach(k=>o[k]=S.settings[k]);o.loanPlaces=S.loanPlaces;return o};
-let SNAP=null;
+let SNAP=null, needPush=false;
 function snapAll(){SNAP={};for(const c of SYNC_COLLS)for(const r of (S[c]||[]))SNAP[c+':'+r.id]=recKey(r);SNAP._prefs=JSON.stringify(prefPick())}
 // Date chaque élément modifié et mémorise les suppressions (appelé à chaque enregistrement)
 function stamp(){
@@ -2319,9 +2320,12 @@ function mergeRemote(rem){
         if((r.updatedAt||0)>(l.updatedAt||0)) rempAjouter(c,l,'cet appareil'); else rempAjouter(c,r,'un autre appareil');
       }
       if(r&&(!l||(r.updatedAt||0)>(l.updatedAt||0))){
+        // Cet appareil a déjà envoyé SA version à Google Agenda (plus récente que celle connue du fichier) : l'agenda contient la perdante.
+        const stale=!!(l&&l.gid&&!l.readonly&&l.gUpdated&&l.gUpdated>(r.gUpdated||''));
         if(l){ for(const key of Object.keys(l)) if(!(key in r)) delete l[key]; Object.assign(l,r); w=l; }  // sur place : une fiche ouverte garde le bon objet
         else w={...r};
         if(w.sync==='pending') w.sync=w.gid?'ok':null; delete w.syncErr; won=true;
+        if(stale){ w.sync='pending'; needPush=true; }   // la gagnante repart vers l'agenda, sinon l'autre appareil y relirait la perdante
       }
       const ts=S.tomb[k];
       if(ts&&ts>=(w.updatedAt||w.created||0)){
