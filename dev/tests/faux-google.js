@@ -33,7 +33,7 @@ async function appareil(browser,g,nom,opts={}){
   const page=await ctx.newPage(), erreurs=[];
   page.on('pageerror',e=>erreurs.push(String(e)));
   if(opts.capacitor) await ctx.addInitScript(opts.capacitor);
-  await page.goto(INDEX); await page.waitForFunction(()=>typeof S!=='undefined'&&typeof sync==='function');
+  await page.goto(opts.index||INDEX); await page.waitForFunction(()=>typeof S!=='undefined'&&typeof sync==='function');
   await page.evaluate(()=>{
     S.settings.clientId='faux-client'; S.settings.autoSync=false; S.settings.driveSync=true; S.settings.driveBackup=false;
     S.settings.pushTasks=false; S.settings.pushReminders=false; S.settings.targetCal='primary';
