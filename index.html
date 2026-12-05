@@ -114,6 +114,7 @@ body.navtop .fab{bottom:calc(24px + env(safe-area-inset-bottom))}
 .hero-hello{font-size:22px;font-weight:800;margin-top:2px}
 .hero-pct{font-size:30px;font-weight:800}
 .hero-sub{font-size:13.5px;opacity:.92;margin-top:8px}
+.hero-st{display:block;background:none;border:0;color:inherit;font:inherit;font-size:12px;opacity:.8;margin:3px 0 0;padding:2px 0;text-align:left;cursor:pointer}
 .banner{display:flex;width:100%;align-items:center;gap:8px;margin-top:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;font-weight:600;text-align:left}
 .empty{text-align:center;padding:30px 20px;color:var(--muted)}
 .empty .big{font-size:50px;margin-bottom:6px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.25))}
@@ -500,7 +501,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.48.0';
+const VERSION='3.49.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -603,7 +604,7 @@ function defaults(){
     folders:[tr,f('Conseil des maîtres',tr.id,3,'🧑‍🏫'),f('Conseil du vendredi',tr.id,5,'🗓️'),f("Conseil d'école",tr.id,1,'🏫'),f('Conseil de cycle',tr.id,4,'🔄'),f('Achat pour la classe',tr.id,6,'🛒'),f('Travaux',null,2,'🔨')],
     settings:{navPos:'bottom',theme:'dark',accent:'nuit',folderSize:112,tabOrder:['jour','taches','todo','agenda','notes'],dayStart:'08:00',dayEnd:'20:00',defaultDuration:30,
       classDays:[1,2,4],classStart:'09:00',classEnd:'16:45',lunchFree:true,lunchStart:'12:15',lunchEnd:'13:00',directionDays:[5],dechargeKw:'décharge',
-      clientId:'',calendars:[],targetCal:'primary',pushTasks:true,autoSync:true,driveSync:true,lastSync:null,notif:false,lastBackup:null,bg:'shape',bgShape:'montagnes',bgColor:'auto',bgBright:100,bgVeil:45,bgBlur:0,bgVer:0,font:'system',homeAdd:false,homePhoto:false,homeKeyboard:false,plusMode:'list',palette:'theta',tabIcons:{},navLift:4,mapsKey:'',zone:'',pushReminders:true,driveBackup:true,driveFileId:null,lastDriveBackup:null}};
+      clientId:'',calendars:[],targetCal:'primary',pushTasks:true,autoSync:true,driveSync:true,lastSync:null,notif:false,lastBackup:null,bg:'shape',bgShape:'montagnes',bgColor:'auto',bgBright:100,bgVeil:45,bgBlur:0,bgVer:0,font:'system',homeAdd:false,homePhoto:false,homeKeyboard:false,plusMode:'list',palette:'theta',tabIcons:{},navLift:4,mapsKey:'',zone:'',pushReminders:true,driveBackup:true,driveFileId:null,lastDriveBackup:null,syncEvery:2}};
 }
 function load(){
   try{const raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):defaults()}catch(e){S=defaults()}
@@ -737,10 +738,19 @@ const chips=(opts,cur,act,fit)=>`<div class="chips ${fit?'fit':''}" ${fit?`style
 // Bandeau d'état de la synchro (écran Jour) : visible seulement quand elle est en pause, avec le bouton qui la relance
 function syncBanner(){
   const st=S.settings; if(!st.clientId||!st.autoSync||!st.lastSync) return '';
-  if(!tokValid()) return `<button class="banner" data-a="sync">🟡 Synchro en pause : session Google expirée<span class="grow"></span>Reconnecter</button>`;
-  if(st.driveSync!==false&&!hasDrive()) return `<button class="banner" data-a="gDriveAuth">🟡 Notes et tâches non synchronisées : accès Drive manquant<span class="grow"></span>Autoriser</button>`;
+  if(st.driveSync!==false&&tokValid()&&!hasDrive()) return `<button class="banner" data-a="gDriveAuth">🟡 Notes et tâches non synchronisées : accès Drive manquant<span class="grow"></span>Autoriser</button>`;
   return '';
 }
+function syncStText(){
+  const st=S.settings; if(!st.clientId) return '';
+  if(syncing) return '↻ Synchro…';
+  if(!navigator.onLine) return '☁️ Hors ligne';
+  if(!st.lastSync) return tokValid()?'↻ Pas encore synchronisé':'🟡 Session Google à rouvrir';
+  if(!tokValid()) return '🟡 Session Google à rouvrir';
+  return '✓ Synchronisé · '+hhmm(new Date(st.lastSync));
+}
+const syncStHtml=()=>S.settings.clientId?`<button type="button" class="hero-st" id="syncSt" data-a="sync" aria-label="Synchroniser avec Google">${syncStText()}</button>`:'';
+function majSyncSt(){ const el=document.getElementById('syncSt'); if(el) el.textContent=syncStText(); }
 const syncTag=o=>o.sync==='pending'?'<span class="tag sync">⏳ à synchroniser</span>':'';
 const searchBtn=()=>`<button class="icon-btn" data-a="search" aria-label="Rechercher">🔍</button>`;
 const syncBtn=()=>S.settings.clientId?`<button class="icon-btn" data-a="sync" aria-label="Synchroniser"><span class="${syncing?'spin':''}" style="display:inline-block">🔄</span></button>`:'';
@@ -1094,7 +1104,7 @@ VIEWS.jour=()=>{
   const hasData=S.tasks.length+S.items.length+S.events.length>5;
   const D=parseD(t), label=isToday?hello+' 👋':jourOff===1?'Demain':cap(JOURS[D.getDay()]);
   const subl=[all.length?`${dn} / ${plural(all.length,'tâche')} accomplie${dn>1?'s':''}`:'',late.length?`${late.length} en retard`:'',evs.length?plural(evs.length,'événement'):'',rems.length?plural(rems.length,'rappel'):''].filter(Boolean).join(' · ')||(isToday?'Rien de prévu : profitez-en':'Rien de prévu ce jour-là');
-  let html=`<div class="hero">${isToday?'':`<div class="hero-date">${jourOff===1?'Demain':'Dans '+jourOff+' jours'}</div>`}<div class="hero-day">${cap(JOURS[D.getDay()])} ${D.getDate()} ${MOIS_A[D.getMonth()]}</div><div class="hero-sub">${subl}</div>${miniStrip(T)}<button class="hero-sync" data-a="sync" aria-label="Synchroniser avec Google Agenda">🔄</button>${S.settings.plusMode==='top'||S.settings.plusMode==='list'?'<button class="hero-sync hero-plus" data-a="quickAdd" aria-label="Ajouter">＋</button>':''}</div>`;
+  let html=`<div class="hero">${isToday?'':`<div class="hero-date">${jourOff===1?'Demain':'Dans '+jourOff+' jours'}</div>`}<div class="hero-day">${cap(JOURS[D.getDay()])} ${D.getDate()} ${MOIS_A[D.getMonth()]}</div><div class="hero-sub">${subl}</div>${isToday?syncStHtml():''}${miniStrip(T)}<button class="hero-sync" data-a="sync" aria-label="Synchroniser avec Google Agenda">🔄</button>${S.settings.plusMode==='top'||S.settings.plusMode==='list'?'<button class="hero-sync hero-plus" data-a="quickAdd" aria-label="Ajouter">＋</button>':''}</div>`;
 
   if(rems.length) html+=foldSec('j-rem','Rappels',rems.length)+(folded('j-rem')?'':`<div class="list">${rems.map(r=>remRow(r,t)).join('')}</div>`);
   const nrev=S.notes.filter(n=>n.status==='review').length;
@@ -1437,7 +1447,7 @@ SUBS.google=()=>{
   }
   html+=sec('Google Maps (suggestions de lieux)')+`<div class="card"><label class="fld"><span>Clé API Google Maps</span><input type="text" data-c="setting" data-f="mapsKey" value="${esc(s.mapsKey||'')}" placeholder="AIza…" autocomplete="off"></label><details class="guide"><summary>Obtenir la clé (5 min)</summary><ol><li>Console Google › <b>API et services › Bibliothèque</b> : activez <b>Maps JavaScript API</b> et <b>Places API (New)</b>. Google Maps exige un compte de facturation, mais l'usage personnel reste dans le crédit gratuit mensuel.</li><li><b>Identifiants › Créer des identifiants › Clé API</b>.</li><li>Ouvrez la clé : <b>Restrictions › Sites Web</b>, ajoutez <code>${esc(location.origin)}/*</code> ; <b>Restrictions d'API</b> : Maps JavaScript API et Places API (New).</li><li>Copiez la clé ici. Dans un événement, tapez 3 lettres du lieu : les adresses apparaissent.</li></ol></details></div>`;
   html+=sec('Sauvegarde Google Drive')+`<div class="card"><div class="srow"><div class="grow">Synchroniser toutes mes données entre mes appareils<div class="small muted">Tâches, notes, rappels, habitudes, bibliothèque et emploi du temps passent du PC au téléphone et inversement. ${S.settings.lastDriveSync?'Dernière synchro : '+fmtDate(iso(new Date(S.settings.lastDriveSync)))+' à '+hhmm(new Date(S.settings.lastDriveSync)):'Pas encore synchronisé'}. Les photos restent sur chaque appareil.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveSync" ${s.driveSync!==false?'checked':''}></div><div class="srow"><div class="grow">Sauvegarde automatique quotidienne<div class="small muted">${S.settings.lastDriveBackup?'Dernière : '+fmtDate(iso(new Date(S.settings.lastDriveBackup)))+' à '+hhmm(new Date(S.settings.lastDriveBackup)):'Pas encore de sauvegarde'} · fichier « ${DRIVE_NAME} » dans ton Drive</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveBackup" ${s.driveBackup?'checked':''}></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${ok&&hasDrive()?`<button class="btn sm primary" data-a="driveNow">☁️ Sauvegarder maintenant</button>`:`<button class="btn sm primary" data-a="gDriveAuth" ${s.clientId?'':'disabled'}>☁️ Autoriser Google Drive</button>`}<button class="btn sm ghost" data-a="driveRestore" ${s.clientId?'':'disabled'}>Restaurer depuis Drive</button></div>${rempLire().length?`<div style="margin-top:8px"><button class="btn sm ghost" data-a="rempOpen">🗂️ Versions remplacées (${rempLire().length})</button></div>`:''}</div>`;
-  html+=sec('Options')+`<div class="card"><div class="srow"><div class="grow">Reconnexion automatique à Google<div class="small muted">Quand la session expire (toutes les heures), Thêta la renouvelle seule${gAccount()?' avec le compte '+esc(gAccount()):''}. Décoche si la fenêtre Google te dérange : il faudra alors toucher « Synchroniser ».</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoRenew" ${s.autoRenew!==false?'checked':''}></div><div class="srow"><div class="grow">Rappels avec alerte sur le téléphone<div class="small muted">Réglage par défaut : chaque rappel est ajouté à Google Agenda (🔔) avec une notification, ton téléphone sonne même Thêta fermée. Tu peux le changer rappel par rappel. Sans heure : à ${esc(s.dayStart)}.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushReminders" ${s.pushReminders?'checked':''}></div><div class="srow"><div class="grow">Envoyer aussi les tâches datées<div class="small muted">Elles apparaissent avec ✅ dans l'agenda par défaut</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushTasks" ${s.pushTasks?'checked':''}></div><div class="srow"><div class="grow">Synchro automatique<div class="small muted">À l'ouverture et après chaque modification, tant que la session Google est active (1 h)</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoSync" ${s.autoSync?'checked':''}></div></div>`;
+  html+=sec('Options')+`<div class="card"><div class="srow"><div class="grow">Reconnexion automatique à Google<div class="small muted">Quand la session expire (toutes les heures), Thêta la renouvelle seule${gAccount()?' avec le compte '+esc(gAccount()):''}. Décoche si la fenêtre Google te dérange : il faudra alors toucher « Synchroniser ».</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoRenew" ${s.autoRenew!==false?'checked':''}></div><div class="srow"><div class="grow">Rappels avec alerte sur le téléphone<div class="small muted">Réglage par défaut : chaque rappel est ajouté à Google Agenda (🔔) avec une notification, ton téléphone sonne même Thêta fermée. Tu peux le changer rappel par rappel. Sans heure : à ${esc(s.dayStart)}.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushReminders" ${s.pushReminders?'checked':''}></div><div class="srow"><div class="grow">Envoyer aussi les tâches datées<div class="small muted">Elles apparaissent avec ✅ dans l'agenda par défaut</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushTasks" ${s.pushTasks?'checked':''}></div><div class="srow"><div class="grow">Synchro automatique<div class="small muted">À l'ouverture et après chaque modification, tant que la session Google est active (1 h)</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoSync" ${s.autoSync?'checked':''}></div><label class="fld"><span>Synchro automatique : toutes les</span><select data-c="setting" data-f="syncEvery">${[1,2,5,10].map(m=>`<option value="${m}" ${(+s.syncEvery||2)===m?'selected':''}>${m} min</option>`).join('')}</select></label><div class="small muted">Tant que Thêta est ouverte, en plus de l'ouverture, du retour dans l'appli et de chaque modification. Réglage propre à cet appareil.</div></div>`;
   html+=`<details class="card guide" style="margin-top:14px" ${s.clientId?'':'open'}><summary>Guide : obtenir l'identifiant client (10 min, une seule fois)</summary><ol>
 <li>Ouvrez <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> et créez un projet « Thêta ».</li>
 <li>Menu <b>API et services › Bibliothèque</b> : activez <b>Google Calendar API</b>.</li>
@@ -2117,9 +2127,35 @@ function autoSyncOk(){
 }
 function runSyncLater(){
   if(!syncLater||syncBusyUI()) return;
-  syncLater=false;
-  if(S.settings.autoSync&&S.settings.clientId&&tokValid()&&navigator.onLine&&!syncing) sync(false);
+  syncLater=false; autoSync('reprise');
 }
+/* Point d'entrée unique des synchros automatiques. raison : ouverture, retour, minuteur, reseau, reprise.
+   Session Google expirée : dans l'appli Android on la renouvelle (au plus toutes les 10 min) ; sur le web, on attend un geste (bandeau / indicateur). */
+let lastAuto=0, renewAt2=0, renewOff2=false, renewing=false;
+async function autoSync(raison){
+  const st=S.settings;
+  if(!st.clientId||!st.autoSync||!navigator.onLine) return;
+  if(raison==='retour'||raison==='ouverture'){ renewOff2=false; if(raison==='retour') renewAt2=0; }
+  if(!autoSyncOk()) return;
+  if(Date.now()-lastAuto<20e3) return;
+  if(tokValid()){ lastAuto=Date.now(); sync(false); return; }
+  if(!window.THETA_NATIVE||renewOff2||renewing||st.autoRenew===false) return;
+  try{ if(localStorage.getItem('theta_natif_g')!=='1') return }catch(e){ return }
+  if(Date.now()-renewAt2<10*60e3) return;
+  renewAt2=Date.now(); renewing=true;
+  try{ await getToken(true,true); lastAuto=Date.now(); renewing=false; await sync(false); }
+  catch(err){ renewing=false; if(err&&err.message==='Connexion annulée') renewOff2=true; majSyncSt(); }
+}
+// Minuteur : toutes les « syncEvery » minutes (1, 2, 5 ou 10 ; propre à l'appareil). L'appli Android l'arrête en arrière-plan.
+let tickT=null;
+function syncTickStop(){ clearTimeout(tickT); tickT=null; }
+function syncTickStart(){
+  syncTickStop();
+  const m=[1,2,5,10].includes(+S.settings.syncEvery)?+S.settings.syncEvery:2;
+  tickT=setTimeout(()=>{ if(document.visibilityState==='visible') autoSync('minuteur'); syncTickStart(); },m*60e3);
+}
+addEventListener('online',()=>{ majSyncSt(); autoSync('reseau'); });
+addEventListener('offline',majSyncSt);
 document.addEventListener('focusout',()=>{ if(syncLater) setTimeout(runSyncLater,800) });
 /* Création dans Google Agenda sans doublon : on cherche d'abord un événement portant déjà l'identifiant Thêta (moId).
    Trouvé → on le met à jour (et on supprime les éventuels doublons) ; sinon → création. */
@@ -2143,7 +2179,7 @@ async function sync(interactive){
   if(syncing) return;
   if(!S.settings.clientId){if(interactive){toast('Configurez d\'abord Google Agenda');sub='google';render()}return}
   if(!navigator.onLine){if(interactive)toast('Hors ligne : synchronisation reportée');return}
-  syncing=true; $$('[data-a=sync] span').forEach(s=>s.classList.add('spin'));
+  syncing=true; $$('[data-a=sync] span').forEach(s=>s.classList.add('spin')); majSyncSt();
   let up=0,down=0,failed=[];
   try{
     await getToken(interactive);
@@ -2232,7 +2268,7 @@ async function sync(interactive){
   }catch(err){
     if(err.message==='auth'){ if(interactive) toast('Session Google expirée : reconnectez-vous'); }
     else toast('⚠️ '+err.message);
-  }finally{ syncing=false; save(); if(!sheetOpen) render(); if(needPush){ needPush=false; setTimeout(()=>{ if(autoSyncOk()) sync(false) },800); } }
+  }finally{ syncing=false; majSyncSt(); save(); if(!sheetOpen) render(); if(needPush){ needPush=false; setTimeout(()=>{ if(autoSyncOk()) sync(false) },800); } }
 }
 
 /* ================= Google Maps : suggestions de lieux ================= */
@@ -2933,6 +2969,7 @@ const C={
     if(f==='mapsKey'){ mapsP=null; }
     if(f==='font'||f==='compactTasks'){ render(); }
     if(f==='clientId'){ tokenClient=null; if(el.value.trim()) loadGIS().catch(()=>{}); render(); }
+    if(f==='syncEvery'){ S.settings.syncEvery=+el.value||2; save(); syncTickStart(); }
     if(f==='pushReminders'||f==='rapWho'){ S.reminders.forEach(r=>{ if(r.gid||(remG(r)&&!(r.recur==='none'&&r.done))) r.sync='pending'; }); save(); queueSync(); }
     if(f==='pushTasks'){ S.tasks.forEach(x=>{ if(x.date&&!x.noSync&&(S.settings.pushTasks||x.gid)) x.sync='pending'; }); save(); queueSync(); }
   },
@@ -3124,9 +3161,9 @@ function init(){
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   if(S.settings.clientId&&navigator.onLine&&!window.THETA_NATIVE) loadGIS().catch(()=>{});
   setInterval(checkReminders,30000); checkReminders();
-  if(tokValid()&&S.settings.autoSync) setTimeout(()=>sync(false),1200);
+  setTimeout(()=>autoSync('ouverture'),1200);
   // Vérifie les nouveautés toutes les 2 min 30 tant que Thêta est ouverte
-  setInterval(()=>{ if(document.visibilityState==='visible'&&navigator.onLine&&tokValid()&&S.settings.autoSync&&autoSyncOk()) sync(false); },150000);
+  syncTickStart();
   // Session Google expirée (ou presque) : on la renouvelle au toucher (ou au clic) de la barre d'onglets, puis on synchronise.
   // « click » et non « pointerup » : à la souris, pointerup ne compte pas comme un geste, le navigateur bloquait la fenêtre Google (v3.40.1).
   let renewAt=0, renewOff=false;
@@ -3144,7 +3181,7 @@ function init(){
   document.addEventListener('touchend',e=>{ if(!agSw) return; const t=e.changedTouches[0], dx=t.clientX-agSw.x, dy=t.clientY-agSw.y, dt=Date.now()-agSw.at; agSw=null;
     if(TD.on||performance.now()<TD.until) return;
     if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*0.6&&dt<700) A.agendaStep(dx<0?1:-1); },{passive:true});
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(!sheetOpen&&document.activeElement.tagName!=='TEXTAREA') render(); checkReminders(); if(tokValid()&&S.settings.autoSync&&autoSyncOk()) sync(false); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(!sheetOpen&&document.activeElement.tagName!=='TEXTAREA') render(); checkReminders(); autoSync('retour'); majSyncSt(); } });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
 }
 init();

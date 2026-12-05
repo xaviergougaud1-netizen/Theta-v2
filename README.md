@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.49.0
+**Synchro automatique dans l'appli.** Thêta se synchronise (Agenda + Drive) à l'ouverture, au retour dans l'appli, après chaque modification et toutes les 1, 2, 5 ou 10 minutes tant qu'elle est ouverte : Plus › Google Agenda › Options › « Synchro automatique : toutes les » (2 min par défaut, propre à l'appareil, web compris). Dans l'appli Android, la session Google (1 h) est renouvelée toute seule, au démarrage comme en cours d'utilisation, et le minuteur s'arrête quand l'appli passe en arrière-plan. Pas de synchro pendant qu'une fiche est ouverte ou qu'on tape un texte. Nouvel indicateur sous la date de l'écran Jour : « ✓ Synchronisé · 14:32 », « ↻ Synchro… », « ☁️ Hors ligne » ou « 🟡 Session Google à rouvrir » (toucher pour synchroniser). Il remplace le bandeau « Synchro en pause ».
+
 ## Nouveautés v3.48.0
 **Plus de doublons dans Google Agenda.** Avant de créer une tâche, un rappel ou un événement dans l'agenda, Thêta cherche s'il y existe déjà (identifiant Thêta `moId`) : si oui, il le met à jour au lieu d'en créer un second, et supprime les doublons éventuels. Les événements créés dans Thêta portent désormais cet identifiant. Effet : un rappel créé hors ligne sur un appareil, puis reçu par un autre avant l'envoi à Google, ne donne plus deux « 🔔 ». Les doublons déjà présents ne sont pas nettoyés.
 

@@ -127,17 +127,15 @@
       .catch(function(e){ throw (e&&/^(Google|Connexion|Aucun|Renseignez)/.test(e.message))?e:new Error(gMsg(e)) });
   };
   window.natifGoogleLogout=function(){ try{localStorage.removeItem('theta_natif_g')}catch(e){} if(SL) SL.logout({provider:'google'}).catch(function(){}) };
-  /* Au retour dans l'appli : session Google expirée → la renouveler (au plus toutes les 10 min) */
-  var gRenewAt=0;
-  function gRenouveler(){
-    try{
-      var st=S.settings; if(localStorage.getItem('theta_natif_g')!=='1'||st.autoRenew===false||!st.clientId||!st.autoSync||!navigator.onLine) return;
-      if(typeof gTok!=='undefined'&&gTok&&gTok.exp-Date.now()>5*60e3) return;
-      if(Date.now()-gRenewAt<10*60e3) return; gRenewAt=Date.now();
-      getToken(true,true).then(function(){ if(typeof autoSyncOk==='function'&&!autoSyncOk()) return; return sync(false) }).catch(function(){});
-    }catch(e){}
-  }
-  if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) setTimeout(gRenouveler,800) });
+  /* Synchro automatique (v3.49) : le point d'entrée est autoSync() d'index.html (renouvelle la session Google si besoin).
+     Ici : arrêter le minuteur en arrière-plan, le relancer et synchroniser au retour dans l'appli. */
+  if(App) App.addListener('appStateChange',function(st){
+    if(!st) return;
+    if(st.isActive){
+      if(typeof syncTickStart==='function') syncTickStart();
+      setTimeout(function(){ if(typeof autoSync==='function') autoSync('retour') },800);
+    }else if(typeof syncTickStop==='function') syncTickStop();
+  });
 
   /* ---------- Étape 5 : dictée native (remplace la reconnaissance vocale du navigateur) ----------
      On imite l'objet SpeechRecognition du web : le code de dictée de Thêta reste identique.
