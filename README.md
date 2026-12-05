@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.47.1
+**Appli Android : mise à jour plus fiable.** Une erreur de GitHub (réseau, limite d'appels) ne bloque plus la recherche pendant 3 heures : seule une réponse correcte compte comme « vérifié ». Nouveau bouton « ⬆️ Chercher une mise à jour » dans Réglages › Mise à jour de l'appli (ignore la limite de 3 h et le « Plus tard », dit « à jour » ou affiche le bandeau), avec la version installée et l'heure de la dernière recherche.
+
 ## Nouveautés v3.47.0
 **Synchro entre appareils sans écrasement.** Plus de synchro automatique pendant qu'une fiche est ouverte ou qu'un texte est en cours de saisie (elle est reportée à la fermeture), et une version reçue met à jour l'élément sur place : une modification en cours n'est plus perdue. Quand le même élément a été modifié sur deux appareils entre deux synchros, la plus récente gagne et l'autre est gardée 30 jours : Plus › Google Agenda › « 🗂️ Versions remplacées » (Restaurer ou Oublier ; copies propres à l'appareil). Plan : `dev/PLAN-synchro-widget.md`.
 

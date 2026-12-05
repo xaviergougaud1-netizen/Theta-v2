@@ -58,22 +58,30 @@
 
   /* ---------- Mise à jour : vérification au plus toutes les 3 h (au lancement et au retour dans l'appli) ---------- */
   function vnum(v){var p=String(v).replace(/^[^0-9]*/,'').split('.');return (+p[0]||0)*1e6+(+p[1]||0)*1e3+(+p[2]||0)}
-  function verifierMaj(){
+  /* force=true : demandé par le bouton des Réglages (ignore la limite de 3 h et le « Plus tard »), et dit le résultat.
+     Seule une réponse correcte de GitHub compte comme « vérifié » : une erreur ne bloque plus les 3 h suivantes. */
+  function verifierMaj(force){
     try{
-      var j=Date.now(), av=+localStorage.getItem('theta_natif_maj')||0;
-      if(document.getElementById('natifMaj')||j-av<3*3600e3) return;
-      fetch('https://api.github.com/repos/xaviergougaud1-netizen/Theta-v2/releases?per_page=10').then(function(r){return r.ok?r.json():[]}).then(function(rs){
-        localStorage.setItem('theta_natif_maj',j);
+      var j=Date.now(), av=+localStorage.getItem('theta_natif_maj')||0, say=function(t){ if(force&&typeof toast==='function') toast(t) };
+      if(!force&&(document.getElementById('natifMaj')||j-av<3*3600e3)) return;
+      fetch('https://api.github.com/repos/xaviergougaud1-netizen/Theta-v2/releases?per_page=10').then(function(r){ if(!r.ok) throw new Error('GitHub '+r.status); return r.json() }).then(function(rs){
+        localStorage.setItem('theta_natif_maj',j); majEtatVersion();
         var best=null;
         rs.forEach(function(r){ if(/^android-v/.test(r.tag_name)&&(!best||vnum(r.tag_name)>vnum(best.tag_name))) best=r });
-        if(!best||vnum(best.tag_name)<=vnum(VERSION)) return;
+        if(!best||vnum(best.tag_name)<=vnum(VERSION)){ say('✓ Thêta est à jour (version '+VERSION+')'); return; }
         var a=(best.assets||[]).filter(function(x){return /\.apk$/.test(x.name)})[0];
-        bandeau(best.tag_name.replace(/^android-v/,''),a?a.browser_download_url:best.html_url);
-      }).catch(function(){});
+        bandeau(best.tag_name.replace(/^android-v/,''),a?a.browser_download_url:best.html_url,force);
+      }).catch(function(e){ say('⚠️ Recherche impossible ('+(e&&e.message||'réseau')+') : vérifie la connexion et réessaie') });
     }catch(e){}
   }
-  function bandeau(v,url){
-    try{ if(localStorage.getItem('theta_natif_maj_ignore')===v) return }catch(e){}
+  function majEtatVersion(){
+    var el=document.getElementById('natifMajEtat'); if(!el) return;
+    var t=+localStorage.getItem('theta_natif_maj')||0, d=new Date(t);
+    el.textContent='Version installée : '+VERSION+' · '+(t?'dernière recherche : '+d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'pas encore de recherche');
+  }
+  function bandeau(v,url,force){
+    if(!force){ try{ if(localStorage.getItem('theta_natif_maj_ignore')===v) return }catch(e){} }
+    var old=document.getElementById('natifMaj'); if(old) old.remove();
     var d=document.createElement('div'); d.id='natifMaj';
     d.style.cssText='position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:9999;background:#0f766e;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px #0006;font-size:14px';
     d.innerHTML='<div style="flex:1">⬆️ Nouvelle version <b>'+v+'</b> de Thêta</div><button type="button" id="natifMajGo" style="background:#fff;color:#0f766e;border:0;border-radius:8px;padding:8px 12px;font-weight:700">Télécharger</button><button type="button" id="natifMajNo" aria-label="Plus tard" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
@@ -85,6 +93,7 @@
     if(typeof A!=='undefined'){
       A.natifImport=function(){ vu(); closeSheet(); setTimeout(function(){A.import()},300) };
       A.natifVide=function(){ vu(); closeSheet() };
+      A.natifMaj=function(){ verifierMaj(true) };
     }
     premierLancement(); verifierMaj();
     if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) verifierMaj() });
@@ -337,7 +346,10 @@
       '<div class="small muted">Un rappel sans heure sonne à cette heure-là. Efface l\'heure pour qu\'il ne sonne pas.</div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary" data-a="natifTest">🔔 Tester dans 1 minute</button><button class="btn ghost" data-a="natifRecalc">↻ Recalculer</button></div>'+
       '<div id="natifState" class="small muted" style="margin-top:10px"></div>'+
-      '<div class="small muted" style="margin-top:8px">Si une sonnerie manque : Paramètres Android › Applis › Thêta › Batterie › « Sans restriction ».</div></div>';
+      '<div class="small muted" style="margin-top:8px">Si une sonnerie manque : Paramètres Android › Applis › Thêta › Batterie › « Sans restriction ».</div></div>'+
+      '<div class="sec">⬆️ Mise à jour de l\'appli</div><div class="card"><div class="small muted">Thêta cherche seule une nouvelle version au lancement et au retour dans l\'appli (au plus toutes les 3 heures).</div>'+
+      '<div id="natifMajEtat" class="small muted" style="margin-top:8px"></div>'+
+      '<div style="margin-top:10px"><button class="btn primary" data-a="natifMaj">⬆️ Chercher une mise à jour</button></div></div>';
   };
   function majEtat(){
     var el=document.getElementById('natifState'); if(!el) return;
@@ -348,7 +360,7 @@
       var b=document.createElement('button'); b.id='natifAsk'; b.className='btn primary'; b.style.marginTop='8px'; b.textContent='Autoriser les notifications'; b.setAttribute('data-a','natifAsk'); el.appendChild(b);
     }
   }
-  window.natifAfter=function(){ etat().then(majEtat); majEtat(); };
+  window.natifAfter=function(){ etat().then(majEtat); majEtat(); majEtatVersion(); };
 
   function brancher(){
     if(typeof A==='undefined'||typeof S==='undefined') return;
