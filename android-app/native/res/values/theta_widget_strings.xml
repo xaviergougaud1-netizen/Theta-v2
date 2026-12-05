@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theta_widget_label">Thêta · Aujourd\'hui</string>
+    <string name="theta_widget_desc">Tâches, rappels et événements du jour</string>
+    <string name="theta_widget_vide">Ouvre Thêta pour mettre à jour</string>
+</resources>

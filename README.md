@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.50.0
+**Widget « Thêta · Aujourd'hui » (appli Android).** Appui long sur l'écran d'accueil › Widgets › Thêta : un widget (4 × 2 cases, redimensionnable) montre la journée en cours : en retard, rappels, événements (sans les masqués) et tâches, chacun avec sa pastille de couleur et son heure. Toucher une ligne ouvre Thêta sur l'écran Jour, la ligne entourée ; toucher le titre ouvre Jour. Il se met à jour quelques secondes après chaque modification ou synchro, et passe tout seul au nouveau jour après minuit, même sans ouvrir Thêta (les 7 prochains jours sont déjà calculés). Fond sombre, lisible en mode clair comme en mode sombre.
+
 ## Nouveautés v3.49.1
 **Indicateur de synchro : « ☁️ Hors ligne » fiable dans l'appli.** Le navigateur intégré d'Android signale mal la perte de réseau (mode avion) : l'indicateur s'appuie maintenant aussi sur l'échec réel de la synchro, et se rafraîchit à chaque tour du minuteur. Une synchro automatique qui échoue faute de réseau n'affiche plus de message d'erreur « Failed to fetch ».
 

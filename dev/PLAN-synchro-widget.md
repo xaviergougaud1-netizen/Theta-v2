@@ -103,17 +103,17 @@ Fichiers : index.html (petites retouches), natif.js. Tests : `node dev/tests/eta
   6. Remets le réglage sur 2 min.
 - ➜ **Après validation : proposer « publie »** (les étapes 1 à 3 protègent aussi le web).
 
-## Étape 4 · Widget du jour, en lecture (v3.50.0)
+## Étape 4 · Widget du jour, en lecture (v3.50.0) ✅
 Fichiers : natif.js, `android-app/native/` (nouveau), `android-app/prepare-android.py`.
-- [ ] `android-app/native/java/fr/xaviergougaud/theta/` :
+- [x] `android-app/native/java/fr/xaviergougaud/theta/` :
   - `ThetaWidgetPlugin.java` : plugin Capacitor `ThetaWidget`, méthodes `setData({json})` (écrit `data` dans les SharedPreferences `theta_widget`, puis redessine tous les widgets) et `getWidgetIds()`.
   - `ThetaWidgetProvider.java` (`AppWidgetProvider`) : `onUpdate` dessine chaque widget ; programme l'alarme de minuit + 1 min ; titre « Aujourd'hui · sam. 5 déc. » (locale française), liste par `RemoteViewsCompat.setRemoteAdapter` ; ligne : pastille de couleur (retard rouge, tâche, rappel 🔔, événement) + heure + titre ; état vide « Rien de prévu aujourd'hui 🎉 » ; en bas, petit « mis à jour à 14:32 ». Données absentes pour aujourd'hui → « Ouvre Thêta pour mettre à jour ».
   - `ThetaWidgetActivity.java` (invisible) : extra `go` = `open` → démarre `MainActivity` avec `ACTION_VIEW` + uri `fr.xaviergougaud.theta://widget/open?k=tache|rappel|evt&id=…&day=…`, puis `finish()`.
-- [ ] `android-app/native/res/` : `layout/theta_widget.xml`, `layout/theta_widget_row.xml`, `xml/theta_widget_info.xml` (taille par défaut 4 × 2 cases, redimensionnable, `updatePeriodMillis` 1 800 000, `previewLayout`), `drawable/theta_widget_bg.xml` (fond sombre arrondi aux couleurs de Thêta, 90 % opaque). Textes de l'interface en français.
-- [ ] `prepare-android.py` : copier `native/java` et `native/res` dans `android/app/src/main/` ; déclarer le `<receiver>` (avec `APPWIDGET_UPDATE` et l'action d'alarme) et l'`<activity>` invisible dans le manifeste ; dans `MainActivity`, ajouter `onCreate` avec `registerPlugin(ThetaWidgetPlugin.class)` **avant** `super.onCreate`. Arrêt net (`sys.exit` avec message) si un motif attendu manque, comme le reste du script. Ne rien changer à la signature.
-- [ ] natif.js : `widgetData()` (fonction pure, testable) → `{v:1, gen: ISO, days: {'AAAA-MM-JJ': {retard:[…], taches:[…], rappels:[…], evts:[…]}}}` pour aujourd'hui + 6 jours, en réutilisant les calculs de l'écran Jour (`eventsOn(d)` sans les masqués, `remOccurs`/`remDone`, tâches non faites datées du jour, retard = date passée non faite, seulement pour aujourd'hui). Chaque ligne : `{k, id, t (titre ≤ 80 car.), h (heure ou ''), fin (heure de fin pour les événements)}`. 40 lignes au plus par partie et par jour.
-- [ ] `envoyerWidget()` : appelle `ThetaWidget.setData` seulement si le JSON a changé ; déclenchée 2 s après chaque `save()` (même accroche que les rappels), au démarrage, après chaque synchro, au passage en arrière-plan, et au changement de jour.
-- [ ] natif.js : `appUrlOpen` + `getLaunchUrl()` → `widget/open` : écran Jour sur le bon jour, ligne mise en évidence (généraliser `surligner()` aux tâches et événements).
+- [x] `android-app/native/res/` : `layout/theta_widget.xml`, `layout/theta_widget_row.xml`, `xml/theta_widget_info.xml` (taille par défaut 4 × 2 cases, redimensionnable, `updatePeriodMillis` 1 800 000, `previewLayout`), `drawable/theta_widget_bg.xml` (fond sombre arrondi aux couleurs de Thêta, 90 % opaque). Textes de l'interface en français.
+- [x] `prepare-android.py` : copier `native/java` et `native/res` dans `android/app/src/main/` ; déclarer le `<receiver>` (avec `APPWIDGET_UPDATE` et l'action d'alarme) et l'`<activity>` invisible dans le manifeste ; dans `MainActivity`, ajouter `onCreate` avec `registerPlugin(ThetaWidgetPlugin.class)` **avant** `super.onCreate`. Arrêt net (`sys.exit` avec message) si un motif attendu manque, comme le reste du script. Ne rien changer à la signature.
+- [x] natif.js : `widgetData()` (fonction pure, testable) → `{v:1, gen: ISO, days: {'AAAA-MM-JJ': {retard:[…], taches:[…], rappels:[…], evts:[…]}}}` pour aujourd'hui + 6 jours, en réutilisant les calculs de l'écran Jour (`eventsOn(d)` sans les masqués, `remOccurs`/`remDone`, tâches non faites datées du jour, retard = date passée non faite, seulement pour aujourd'hui). Chaque ligne : `{k, id, t (titre ≤ 80 car.), h (heure ou ''), fin (heure de fin pour les événements)}`. 40 lignes au plus par partie et par jour.
+- [x] `envoyerWidget()` : appelle `ThetaWidget.setData` seulement si le JSON a changé ; déclenchée 2 s après chaque `save()` (même accroche que les rappels), au démarrage, après chaque synchro, au passage en arrière-plan, et au changement de jour.
+- [x] natif.js : `appUrlOpen` + `getLaunchUrl()` → `widget/open` : écran Jour sur le bon jour, ligne mise en évidence (généraliser `surligner()` aux tâches et événements).
 - **Tests** : Playwright avec faux `ThetaWidget` : contenu de `widgetData()` (rappel quotidien, semaine, jours choisis, rappel fait aujourd'hui exclu, tâche faite exclue, retard seulement aujourd'hui, événement masqué exclu, événement sur plusieurs jours, 0 élément, plus de 40) ; `setData` pas rappelé si rien n'a changé ; `appUrlOpen` ouvre Jour et surligne. Sur le web : `widgetData` jamais appelé. Le workflow Android passe au vert (c'est le test de compilation Java).
 - **Xavier teste** :
   1. Installe l'APK 3.50.0 par-dessus (le bandeau « Nouvelle version » de Thêta).
@@ -122,6 +122,13 @@ Fichiers : natif.js, `android-app/native/` (nouveau), `android-app/prepare-andro
   4. Dans Thêta, ajoute une tâche pour aujourd'hui, reviens à l'accueil : elle est dans le widget (quelques secondes).
   5. Le lendemain matin, sans ouvrir Thêta : le widget montre le nouveau jour.
   6. Mode sombre et mode clair du téléphone : texte lisible.
+
+Notes de réalisation (v3.50.0) :
+- Liste en `RemoteViewsService` (API d'Android, pas `RemoteViewsCompat` : la bibliothèque androidx n'est pas joignable ici pour vérifier) ; 2 types de lignes : titre de partie (« En retard · 2 ») et ligne (pastille ● de couleur, heure, titre). L'adresse de la liste contient la date : Android la recrée au changement de jour.
+- Pied « Mis à jour à 14:32 » : heure du dernier envoi ; envoi seulement si le contenu change, ou au passage en arrière-plan s'il date de plus de 15 min.
+- Retard : date « jj/mm » dans la colonne de l'heure ; rappels en retard préfixés 🔔.
+- Vérification Java hors SDK : javac avec android-all 15 (Robolectric) + Capacitor core 7.6.11 + petits substituts (androidx, social login, R tiré des XML) ; `prepare-android.py` essayé deux fois de suite sur un faux projet (idempotent).
+- Test `etape3` : la page rechargée voit parfois un localStorage vide (course de Chromium sur file://, déjà présente avant) → fonction `recharger()` dans le test.
 
 ## Étape 5 · Widget paramétrable, ＋ et 🎙️ (v3.51.0)
 Fichiers : natif.js, index.html (Réglages, petit crochet), `android-app/native/`, prepare-android.py.

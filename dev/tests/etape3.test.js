@@ -16,6 +16,14 @@ const gets=g=>g.req.driveGet;
 async function avancer(X,ms,pas=30e3){ for(let t=0;t<ms;t+=pas){ await X.page.clock.runFor(Math.min(pas,ms-t)); await reel(60); } await reel(250); }
 const etat=X=>X.page.evaluate(()=>{ view='jour'; sub=null; render(); const e=document.getElementById('syncSt'); return e?e.textContent:null });
 const expirer=X=>X.ev(()=>{ gTok={t:'vieux',exp:Date.now()-1000,scope:SCOPES}; localStorage.setItem('theta_v2_gtok',JSON.stringify(gTok)); });
+async function recharger(X){
+  const avant=await X.ev(()=>localStorage.getItem('theta_v2_state'));
+  for(let i=0;i<5;i++){
+    await X.page.reload(); await X.page.waitForFunction(()=>typeof S!=='undefined'&&typeof autoSync==='function');
+    if(await X.ev(()=>!!S.settings.clientId)) return;
+    await X.ev(v=>{ localStorage.setItem('theta_v2_state',v); },avant); await reel(300);   // course du harnais : on remet l'état et on recommence
+  }
+}
 const config=X=>X.ev(()=>{ S.settings.autoSync=true; S.settings.syncEvery=2; S.settings.lastSync=Date.now()-3600e3; save(); });
 
 (async()=>{
@@ -24,7 +32,7 @@ const config=X=>X.ev(()=>{ S.settings.autoSync=true; S.settings.syncEvery=2; S.s
   console.log('1. Appli : démarrage à froid avec session expirée, puis rechargement avec données');
   let g=fauxGoogle(), N=await appli(browser,g,true);
   await config(N); await expirer(N);
-  await N.page.reload(); await N.page.waitForFunction(()=>typeof S!=='undefined'&&typeof autoSync==='function');
+  await recharger(N);
   await reel(3500);
   ok(await N.ev(()=>window.__login)===1,'1 connexion (renouvellement) au démarrage : '+await N.ev(()=>window.__login));
   ok(gets(g)>=1,'puis 1 synchro (Drive lu) : '+gets(g));
@@ -91,7 +99,7 @@ const config=X=>X.ev(()=>{ S.settings.autoSync=true; S.settings.syncEvery=2; S.s
 
   console.log('8. Version web : pas de renouvellement sans geste, le minuteur suit le réglage');
   g=fauxGoogle(); const W=await appli(browser,g,false);
-  await config(W); await expirer(W); await W.page.reload(); await W.page.waitForFunction(()=>typeof autoSync==='function'); await reel(2500);
+  await config(W); await expirer(W); await recharger(W); await reel(2500);
   await W.page.clock.pauseAt(new Date(Date.now()+2000)); await reel(100);
   ok(gets(g)===0,'session expirée : aucune synchro au démarrage');
   await avancer(W,10*60e3,60e3); ok(gets(g)===0,'ni ensuite');

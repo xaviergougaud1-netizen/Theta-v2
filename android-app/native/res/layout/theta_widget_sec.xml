@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tw_sec"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="6dp"
+    android:paddingBottom="2dp"
+    android:textColor="#959DB0"
+    android:textSize="11sp"
+    android:textStyle="bold"
+    android:textAllCaps="true"
+    android:singleLine="true" />

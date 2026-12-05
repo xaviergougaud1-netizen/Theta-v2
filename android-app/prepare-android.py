@@ -124,6 +124,7 @@ if not os.path.exists(ma):
 open(ma, 'w', encoding='utf-8').write("""package fr.xaviergougaud.theta;
 
 import android.content.Intent;
+import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
@@ -132,6 +133,12 @@ import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
 import ee.forgr.capacitor.social.login.SocialLoginPlugin;
 
 public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ThetaWidgetPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -167,4 +174,31 @@ def plus(dr):
     dr.rectangle([86 * K, 50 * K, 106 * K, 142 * K], fill=B); dr.rectangle([50 * K, 86 * K, 142 * K, 106 * K], fill=B)
 pastille('ic_sc_dicter', micro); pastille('ic_sc_tache', coche); pastille('ic_sc_ajouter', plus)
 
-print(f"Prêt : version {name} (code {code}), signature, icônes (fond #%02X%02X%02X)" % bg)
+# Widget « Thêta · Aujourd'hui » (v3.50) : code et ressources dans native/, déclarations dans le manifeste
+import shutil
+nat = os.path.join(here, 'native')
+main = os.path.join(here, 'android', 'app', 'src', 'main')
+for sous in ('java', 'res'):
+    src = os.path.join(nat, sous)
+    if not os.path.isdir(src):
+        sys.exit(f"native/{sous} introuvable")
+    shutil.copytree(src, os.path.join(main, sous), dirs_exist_ok=True)
+mx = open(mani, encoding='utf-8').read()
+if 'ThetaWidgetProvider' not in mx:
+    decl = ('        <receiver android:name=".ThetaWidgetProvider" android:exported="true" android:label="@string/theta_widget_label">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+            '                <action android:name="android.intent.action.TIME_SET" />\n'
+            '                <action android:name="android.intent.action.TIMEZONE_CHANGED" />\n'
+            '            </intent-filter>\n'
+            '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/theta_widget_info" />\n'
+            '        </receiver>\n'
+            '        <service android:name=".ThetaWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />\n'
+            '        <activity android:name=".ThetaWidgetActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="false"\n'
+            '            android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" />\n')
+    if mx.count('</application>') != 1:
+        sys.exit("AndroidManifest.xml inattendu (widget)")
+    mx = mx.replace('</application>', decl + '    </application>', 1)
+    open(mani, 'w', encoding='utf-8').write(mx)
+
+print(f"Prêt : version {name} (code {code}), signature, widget, icônes (fond #%02X%02X%02X)" % bg)

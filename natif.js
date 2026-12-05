@@ -6,6 +6,8 @@
    Actions de la notification : « fait » coche le rappel, « p10 »/« p60 » reportent (notification unique, ids >= 1e9), toucher ouvre Jour.
    Google : natifGoogleToken() remplace la fenêtre Google du web (plugin SocialLogin) ; rapWho = qui sonne (synchronisé).
    Étape 5 : SpeechRecognition natif (même interface que le web), partage entrant (shareSheet), raccourcis d'icône.
+   Widget « Thêta · Aujourd'hui » (v3.50) : widgetData() → plugin ThetaWidget.setData ; un toucher sur une ligne
+   ouvre fr.xaviergougaud.theta://widget/open?k=…&id=…&day=… (événement appUrlOpen) → Jour, ligne entourée.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -219,6 +221,83 @@
     ]}).catch(function(){});
   }
 
+  /* ---------- Widget « Thêta · Aujourd'hui » (v3.50) ---------- */
+  var WG=P.ThetaWidget, WMAX=40, wLast='', wAt=0, wT=null;
+  function ligne(k,id,t,h,fin){ var o={k:k,id:id,t:String(t||'').slice(0,80),h:h||''}; if(fin) o.fin=fin; return o; }
+  /* Données du widget pour aujourd'hui + 6 jours (fonction pure : testable). Mêmes calculs que l'écran Jour. */
+  function widgetData(now){
+    now=now||new Date();
+    var t0=iso(now), tm=t0.slice(0,7), days={};
+    for(var i=0;i<7;i++){
+      var d=addDays(t0,i), j={retard:[],rappels:[],evts:[],taches:[]};
+      if(i===0){
+        S.tasks.filter(function(x){return !x.done&&((x.date&&x.date<d)||(x.month&&x.month<tm))})
+          .sort(function(a,b){return (a.date||a.month).localeCompare(b.date||b.month)})
+          .forEach(function(x){ j.retard.push(ligne('tache',x.id,x.title,x.date?x.date.slice(8)+'/'+x.date.slice(5,7):fmtMonth(x.month))) });
+        S.reminders.filter(function(r){return r.recur==='none'&&!r.done&&r.date<d})
+          .forEach(function(r){ j.retard.push(ligne('rappel',r.id,'🔔 '+r.title,r.date.slice(8)+'/'+r.date.slice(5,7))) });
+      }
+      remindersOn(d).filter(function(r){return !remDone(r,d)})
+        .forEach(function(r){ j.rappels.push(ligne('rappel',r.id,r.title,r.time||'')) });
+      eventsAll(d).filter(function(e){return !evIsHidden(e)})
+        .forEach(function(e){ var h=e.start&&e.date===d?e.start:''; j.evts.push(ligne('evt',e.id,evTitle(e),h,h?e.end||'':'')) });
+      S.tasks.filter(function(x){return !x.done&&(x.date===d||dueOn(x,d))}).sort(byScore)
+        .forEach(function(x){ j.taches.push(ligne('tache',x.id,x.title,x.time||'')) });
+      ['retard','rappels','evts','taches'].forEach(function(k){ if(j[k].length>WMAX) j[k]=j[k].slice(0,WMAX) });
+      days[d]=j;
+    }
+    return {v:1, gen:now.toISOString(), day:t0, hm:hhmm(now), days:days};
+  }
+  /* Envoi au widget : seulement si le contenu a changé (ou, avec force, s'il date de plus de 15 min). */
+  function envoyerWidget(force){
+    if(!WG||typeof S==='undefined'||typeof remindersOn!=='function') return Promise.resolve(false);
+    try{
+      var dt=widgetData(), sig=JSON.stringify(dt.days);
+      if(sig===wLast&&!(force&&Date.now()-wAt>15*60e3)) return Promise.resolve(false);
+      wLast=sig; wAt=Date.now();
+      return WG.setData({json:JSON.stringify(dt)}).then(function(){return true},function(){ wLast=''; return false });
+    }catch(e){ return Promise.resolve(false) }
+  }
+  function widgetBientot(){ clearTimeout(wT); wT=setTimeout(function(){ envoyerWidget(false) },2000); }
+  /* Toucher une ligne du widget : écran Jour sur le bon jour, ligne entourée. */
+  function surligner(id,a){
+    setTimeout(function(){
+      try{ var b=document.querySelector('[data-a="'+(a||'editRem')+'"][data-id="'+id+'"]'), it=b&&(b.closest('.item,.tl-ev')||b);
+        if(it){it.scrollIntoView({block:'center'});it.style.outline='3px solid var(--accent,#2dd4bf)';setTimeout(function(){it.style.outline=''},4000)} }catch(e){}
+    },400);
+  }
+  function ouvrirWidget(url){
+    var m=/^fr\.xaviergougaud\.theta:\/\/widget\/open\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
+    var q={}; String(m[1]||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); q[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')) });
+    var essai=0;
+    (function go(){
+      if(typeof A==='undefined'||typeof render!=='function'){ if(essai++<40) return setTimeout(go,250); return; }
+      try{
+        if(typeof closeSheet==='function') closeSheet();
+        var off=0; if(q.day&&/^\d{4}-\d\d-\d\d$/.test(q.day)) off=Math.max(0,Math.min(6,Math.round((parseD(q.day)-parseD(today()))/864e5)));
+        jourOff=off; view='jour'; sub=null; render();
+        var a={tache:'editTask',rappel:'editRem',evt:'editEvent'}[q.k];
+        if(a&&q.id) surligner(q.id,a);
+      }catch(er){}
+    })();
+    return true;
+  }
+  if(App){
+    App.addListener('appUrlOpen',function(e){ ouvrirWidget(e&&e.url) });
+    App.addListener('appStateChange',function(st){ if(st&&!st.isActive){ clearTimeout(wT); envoyerWidget(true); } });
+  }
+  if(WG) window.addEventListener('load',function(){
+    setTimeout(function(){
+      var orig=window.save;
+      if(typeof orig==='function'&&!orig.__widget){
+        var w=function(){var r=orig.apply(this,arguments);widgetBientot();return r}; w.__widget=1; if(orig.__natif) w.__natif=1; window.save=w;
+      }
+      envoyerWidget(true);
+      setInterval(function(){ envoyerWidget(false) },10*60e3);   // nouveau jour, rappel passé
+    },1500);
+  });
+  window.__natifWidget={widgetData:widgetData,envoyer:envoyerWidget,ouvrir:ouvrirWidget};
+
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;
   var CH='rappels', MAXN=200, DAYS=30, SNOOZE_MIN=1e9;   // ids >= 1e9 : réservés (test, reports)
@@ -267,12 +346,6 @@
     return LN.schedule({notifications:[{id:sid(ex.rid+'|'+ex.day+'|'+Date.now()),title:title||'🔔 Rappel',body:'Rappel reporté',
       schedule:{at:new Date(Date.now()+min*60000).toISOString(),allowWhileIdle:true},channelId:CH,smallIcon:'ic_stat_theta',actionTypeId:'RAPPEL',extra:ex}]});
   }
-  function surligner(rid){
-    setTimeout(function(){
-      try{ var b=document.querySelector('[data-a="editRem"][data-id="'+rid+'"]'), it=b&&b.closest('.item');
-        if(it){it.scrollIntoView({block:'center'});it.style.outline='3px solid var(--accent,#2dd4bf)';setTimeout(function(){it.style.outline=''},4000)} }catch(e){}
-    },400);
-  }
   function action(ev){
     try{
       var aid=ev&&ev.actionId, n=(ev&&ev.notification)||{}, ex=n.extra||{};
@@ -284,7 +357,7 @@
         if(ex.rid) reporter(ex,n.title,aid==='p10'?10:60).then(function(){ if(typeof toast==='function') toast('⏰ Rappel reporté de '+(aid==='p10'?'10 min':'1 h')) });
       }else{
         if(typeof view!=='undefined'&&typeof render==='function'){view='jour';sub=null;render()}
-        if(ex.rid) surligner(ex.rid);
+        if(ex.rid) surligner(ex.rid,'editRem');
       }
     }catch(e){ ST.err='action : '+(e&&e.message||e) }
   }
