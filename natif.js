@@ -10,6 +10,7 @@
    ouvre fr.xaviergougaud.theta://widget/open?k=…&id=…&day=… (événement appUrlOpen) → Jour, ligne entourée.
    v3.51 : réglages par widget (S.settings.widgets[id], widgetDefaut ; propres à l'appareil) → ThetaWidget.setConfigs ;
    widget/ajouter, widget/dicter (boutons ＋ 🎙️), widget/reglages?id=N (⚙ ou appui long › ✏️) → Réglages › 🧩 Widgets.
+   v3.52 : ✓ dans le widget → file d'actions côté Android ; appliquerActions() la reprend au démarrage et à chaque retour.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -321,7 +322,7 @@
     c.parts.forEach(function(k){
       var a=j[k]; if(!a.length) return;
       if(c.parts.length>1) h+='<div style="font-size:10px;font-weight:700;text-transform:uppercase;color:'+mu+';margin-top:5px">'+WPARTS[k][0]+' · '+a.length+'</div>';
-      a.slice(0,3).forEach(function(l){ h+='<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0"><span style="color:'+WPARTS[k][1]+'">●</span><span style="width:40px;color:'+mu+';font-size:11px">'+esc(l.h||(k==='evts'?'Journée':''))+'</span><span style="flex:1;color:'+fg+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(l.t)+'</span></div>' });
+      a.slice(0,3).forEach(function(l){ h+='<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0"><span style="color:'+WPARTS[k][1]+'">●</span><span style="width:40px;color:'+mu+';font-size:11px">'+esc(l.h||(k==='evts'?'Journée':''))+'</span><span style="flex:1;color:'+fg+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(l.t)+'</span>'+(c.chk&&k!=='evts'?'<span style="color:#2dd4bf;font-weight:700">✓</span>':'')+'</div>' });
       if(a.length>3) h+='<div style="font-size:11px;color:'+mu+';padding-left:22px">… '+(a.length-3)+' de plus</div>';
     });
     var dt=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
@@ -345,13 +346,14 @@
       wApercu(c)+'<div class="small muted" style="margin-top:4px">Parties affichées (au moins une), dans cet ordre :</div>'+parts+
       '<label class="fld"><span>Titre</span><input type="text" data-c="wgSet" data-id="'+id+'" data-f="titre" maxlength="40" placeholder="Aujourd\'hui" value="'+esc(c.titre)+'"></label>'+
       '<label class="fld"><span>Fond</span><select data-c="wgSet" data-id="'+id+'" data-f="fond">'+[['sombre','Sombre'],['clair','Clair'],['transparent','Transparent']].map(function(o){return '<option value="'+o[0]+'" '+(c.fond===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
-      sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
+      sw('chk','✓ Cocher depuis le widget')+sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
       (propre?'<button type="button" class="btn sm ghost" data-a="wgReset" data-id="'+id+'" style="margin-top:6px">Revenir au réglage par défaut</button>':'')+'</div>';
   }
   function widgetRegHtml(){
     if(!WG) return '';
     return '<div class="sec">🧩 Widgets</div><div class="card"><div class="small muted">Pose un widget : appui long sur l\'écran d\'accueil › Widgets › Thêta. '+
       'Pour un widget par partie, pose plusieurs widgets et choisis une partie dans chacun. Le ⚙ du widget (ou appui long › ✏️) ouvre directement ses réglages. Réglages propres à ce téléphone.</div>'+
+      '<div class="small muted" style="margin-top:6px">Un élément coché ✓ depuis le widget est enregistré à la prochaine ouverture de Thêta (puis envoyé à tes autres appareils).</div>'+
       '<div id="wgRegs"><div class="small muted" style="margin-top:8px">Chargement…</div></div></div>';
   }
   function majWidgetsReg(){
@@ -390,9 +392,42 @@
     CHG.wgSet=function(el){ var id=el.dataset.id, c=wCfg(id); c[el.dataset.f]=el.type==='checkbox'?el.checked:el.value; wSet(id,c); };
   });
 
+  /* ---------- ✓ cochés dans le widget (v3.52) : appliqués à l'ouverture / au retour ---------- */
+  var wPrise=false;
+  function appliquerActions(){
+    if(!WG||!WG.takeActions||wPrise||typeof S==='undefined'||typeof A==='undefined') return Promise.resolve(0);
+    wPrise=true;
+    return WG.takeActions().then(function(r){
+      var L=(r&&r.actions)||[], vu={}, n=0, t0=window.toast;
+      if(!L.length) return 0;
+      window.toast=function(){};   // un seul message récapitulatif, sans « Annuler » pour chaque élément
+      try{
+        L.forEach(function(a){
+          if(!a||!a.id) return;
+          var d=a.day||today(), cle=a.k+'|'+a.id+'|'+(a.k==='rappel'?d:'');
+          if(vu[cle]) return; vu[cle]=1;
+          if(a.k==='tache'){
+            var x=S.tasks.filter(function(t){return t.id===a.id})[0];
+            if(x&&!x.done){ A.toggleTask(a.id); n++; }
+          }else if(a.k==='rappel'){
+            var rr=S.reminders.filter(function(t){return t.id===a.id})[0];
+            if(rr&&!remDone(rr,d)){ A.toggleRem(a.id,{dataset:{v:d}}); n++; }
+          }
+        });
+      }finally{ window.toast=t0; }
+      if(n&&typeof toast==='function') toast('✓ '+(n>1?n+' éléments cochés':'1 élément coché')+' depuis le widget');
+      wLast=''; envoyerWidget(false);   // le widget reprend l'état exact de Thêta
+      return n;
+    }).catch(function(){ return 0 }).then(function(n){ wPrise=false; return n });
+  }
+
   if(App){
     App.addListener('appUrlOpen',function(e){ ouvrirWidget(e&&e.url) });
-    App.addListener('appStateChange',function(st){ if(st&&!st.isActive){ clearTimeout(wT); envoyerWidget(true); } });
+    App.addListener('appStateChange',function(st){
+      if(!st) return;
+      if(!st.isActive){ clearTimeout(wT); envoyerWidget(true); }
+      else setTimeout(appliquerActions,300);
+    });
   }
   if(WG) window.addEventListener('load',function(){
     setTimeout(function(){
@@ -400,11 +435,11 @@
       if(typeof orig==='function'&&!orig.__widget){
         var w=function(){var r=orig.apply(this,arguments);widgetBientot();return r}; w.__widget=1; if(orig.__natif) w.__natif=1; window.save=w;
       }
-      envoyerConfigs(); envoyerWidget(true);
+      envoyerConfigs(); appliquerActions().then(function(n){ if(!n) envoyerWidget(true) });
       setInterval(function(){ envoyerWidget(false) },10*60e3);   // nouveau jour, rappel passé
     },1500);
   });
-  window.__natifWidget={widgetData:widgetData,envoyer:envoyerWidget,ouvrir:ouvrirWidget,cfg:wCfg,configs:envoyerConfigs,regHtml:widgetRegHtml,after:widgetAfter};
+  window.__natifWidget={widgetData:widgetData,envoyer:envoyerWidget,ouvrir:ouvrirWidget,actions:appliquerActions,cfg:wCfg,configs:envoyerConfigs,regHtml:widgetRegHtml,after:widgetAfter};
 
   /* ---------- Rappels natifs ---------- */
   if(!LN) return;

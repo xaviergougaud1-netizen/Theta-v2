@@ -29,6 +29,14 @@ public class ThetaWidgetPlugin extends Plugin {
     @PluginMethod
     public void setConfigs(PluginCall call) { ecrire(call, "configs"); }
 
+    /** Les ✓ faits dans le widget depuis la dernière fois (la file est vidée). */
+    @PluginMethod
+    public void takeActions(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("actions", ThetaWidgetProvider.prendre(getContext()));
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void getWidgetIds(PluginCall call) {
         int[] ids = ThetaWidgetProvider.ids(getContext());

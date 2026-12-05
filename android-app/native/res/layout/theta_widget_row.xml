@@ -31,4 +31,14 @@
         android:textSize="14sp"
         android:singleLine="true"
         android:ellipsize="end" />
+    <TextView
+        android:id="@+id/tw_chk"
+        android:layout_width="38dp"
+        android:layout_height="30dp"
+        android:gravity="center"
+        android:text="✓"
+        android:textColor="#2DD4BF"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:contentDescription="Fait" />
 </LinearLayout>

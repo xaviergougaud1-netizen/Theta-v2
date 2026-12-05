@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 import java.util.ArrayList;
@@ -106,10 +107,23 @@ public class ThetaWidgetService extends RemoteViewsService {
             rv.setTextColor(R.id.tw_h, cfg.discret());
             rv.setTextColor(R.id.tw_t, cfg.texte());
             Intent fill = new Intent();
+            fill.putExtra("go", "open");
             fill.putExtra("k", l.k);
             fill.putExtra("id", l.id);
             fill.putExtra("day", l.jour);
             rv.setOnClickFillInIntent(R.id.tw_row, fill);
+            // ✓ : tâches et rappels seulement (pas les événements), si le réglage du widget le permet
+            if (cfg.chk && !"evt".equals(l.k)) {
+                Intent fait = new Intent();
+                fait.putExtra("go", "fait");
+                fait.putExtra("k", l.k);
+                fait.putExtra("id", l.id);
+                fait.putExtra("day", l.jour);
+                rv.setViewVisibility(R.id.tw_chk, View.VISIBLE);
+                rv.setOnClickFillInIntent(R.id.tw_chk, fait);
+            } else {
+                rv.setViewVisibility(R.id.tw_chk, View.GONE);
+            }
             return rv;
         }
 

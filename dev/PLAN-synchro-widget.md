@@ -151,12 +151,12 @@ Notes de réalisation (v3.51.0) :
 - Fond transparent : voile noir à 25 % pour garder le texte lisible.
 - Tests : `recharger()` mis en commun dans `faux-google.js` (course du localStorage au rechargement).
 
-## Étape 6 · Cocher ✓ depuis le widget (v3.52.0)
+## Étape 6 · Cocher ✓ depuis le widget (v3.52.0) ✅
 Étape délicate (file d'actions appliquée plus tard) : relire l'étape 2 de `dev/PLAN.md` (actions des notifications), même principe.
-- [ ] Ligne du widget : bouton ✓ (si `chk`), pas sur les événements. Clic → `ThetaWidgetActivity` avec `go=fait` + `k`, `id`, `day` : ajoute `{k,id,day,at}` à la file `actions` (SharedPreferences `theta_widget`), retire la ligne des données en cache (elle disparaît aussitôt), redessine, `finish()` sans ouvrir Thêta.
-- [ ] Plugin : `takeActions()` rend la file **et la vide** dans la même opération (synchronisée).
-- [ ] natif.js : au démarrage et à chaque retour, `takeActions()` puis, pour chaque action, **seulement si pas déjà fait** : tâche → `A.toggleTask(id)` (gère les tâches répétées ; ne pas laisser le toast « Annuler » proposer d'annuler 5 actions d'un coup : un seul toast récapitulatif « ✓ 3 éléments cochés depuis le widget ») ; rappel → même chemin que le « ✓ Fait » des notifications (`A.toggleRem(id,{dataset:{v:day}})`). Élément supprimé entre-temps → ignoré. Puis `save()` (→ synchro, rappels natifs replanifiés, widget réécrit).
-- [ ] Aide dans Réglages › 🧩 Widgets : « Un élément coché depuis le widget est enregistré à la prochaine ouverture de Thêta (puis envoyé à tes autres appareils). »
+- [x] Ligne du widget : bouton ✓ (si `chk`), pas sur les événements. Clic → `ThetaWidgetActivity` avec `go=fait` + `k`, `id`, `day` : ajoute `{k,id,day,at}` à la file `actions` (SharedPreferences `theta_widget`), retire la ligne des données en cache (elle disparaît aussitôt), redessine, `finish()` sans ouvrir Thêta.
+- [x] Plugin : `takeActions()` rend la file **et la vide** dans la même opération (synchronisée).
+- [x] natif.js : au démarrage et à chaque retour, `takeActions()` puis, pour chaque action, **seulement si pas déjà fait** : tâche → `A.toggleTask(id)` (gère les tâches répétées ; ne pas laisser le toast « Annuler » proposer d'annuler 5 actions d'un coup : un seul toast récapitulatif « ✓ 3 éléments cochés depuis le widget ») ; rappel → même chemin que le « ✓ Fait » des notifications (`A.toggleRem(id,{dataset:{v:day}})`). Élément supprimé entre-temps → ignoré. Puis `save()` (→ synchro, rappels natifs replanifiés, widget réécrit).
+- [x] Aide dans Réglages › 🧩 Widgets : « Un élément coché depuis le widget est enregistré à la prochaine ouverture de Thêta (puis envoyé à tes autres appareils). »
 - **Tests** : file avec tâche simple, tâche répétée, rappel unique, rappel quotidien (le bon `day`), même action deux fois → appliquée une fois, élément supprimé → ignoré, élément déjà coché dans Thêta → rien ; file vide → rien ; notifications natives replanifiées sans le rappel coché. Workflow au vert.
 - **Xavier teste** :
   1. Coche ✓ une tâche dans le widget : elle disparaît du widget, Thêta ne s'ouvre pas.
@@ -164,6 +164,11 @@ Notes de réalisation (v3.51.0) :
   3. Ouvre Thêta : toast « ✓ 2 éléments cochés depuis le widget » ; la tâche est faite, le rappel est fait aujourd'hui et revient demain.
   4. Sur l'ordi, après synchro : la tâche est faite aussi.
   5. Le rappel coché ne sonne plus aujourd'hui.
+
+Notes de réalisation (v3.52.0) :
+- Le ✓ passe par `ThetaWidgetActivity` (non exportée, `go=fait`) → `ThetaWidgetProvider.cocher()` : file `actions` + retrait de la ligne (`retirer()`, fonction pure : tâche de tous les jours, rappel du seul jour coché), le tout sous un verrou ; `prendre()` lit et vide la file sous le même verrou.
+- natif.js `appliquerActions()` : au démarrage (avant le premier envoi au widget) et à chaque retour ; toasts de `toggleTask` coupés le temps du traitement, puis un seul message ; ensuite le widget est réécrit depuis l'état de Thêta.
+- Réglage « ✓ Cocher depuis le widget » par widget (champ `chk`, prévu dès l'étape 5).
 
 ## Après chaque étape
 - Cocher la case ici, ligne « Nouveautés » dans le README, `VERSION` + `CACHE`.

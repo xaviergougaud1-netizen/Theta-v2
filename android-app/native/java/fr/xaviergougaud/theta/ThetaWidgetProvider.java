@@ -15,6 +15,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Widget « Thêta · Aujourd'hui » : titre, liste du jour (ThetaWidgetService), pied « Mis à jour à … ».
@@ -98,6 +99,67 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
         }
         mgr.notifyAppWidgetViewDataChanged(ids, R.id.tw_list);
         alarmeMinuit(ctx);
+    }
+
+    static final Object VERROU = new Object();
+
+    /** ✓ depuis le widget : ajoute {k,id,day,at} à la file « actions » et retire la ligne des données en cache
+     *  (tâche : de tous les jours ; rappel : de ce jour-là seulement), puis redessine. */
+    static boolean cocher(Context ctx, String k, String id, String day) {
+        synchronized (VERROU) {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            try {
+                JSONArray q;
+                try { q = new JSONArray(sp.getString("actions", "[]")); } catch (Exception e) { q = new JSONArray(); }
+                JSONObject a = new JSONObject();
+                a.put("k", k); a.put("id", id); a.put("day", day == null ? "" : day); a.put("at", System.currentTimeMillis());
+                q.put(a);
+                android.content.SharedPreferences.Editor ed = sp.edit().putString("actions", q.toString());
+                JSONObject d = donnees(ctx);
+                if (d != null && retirer(d, k, id, day)) ed.putString("data", d.toString());
+                ed.commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+        updateAll(ctx);
+        return true;
+    }
+
+    /** Retire la ligne k/id des données : tâche → de tous les jours ; rappel → du jour « day » seulement. */
+    static boolean retirer(JSONObject d, String k, String id, String day) throws org.json.JSONException {
+        JSONObject days = d.optJSONObject("days");
+        if (days == null) return false;
+        java.util.Iterator<String> it = days.keys();
+        while (it.hasNext()) {
+            String j = it.next();
+            if ("rappel".equals(k) && day != null && day.length() > 0 && !j.equals(day)) continue;
+            JSONObject jour = days.optJSONObject(j);
+            if (jour == null) continue;
+            for (String p : ThetaWidgetCfg.TOUTES) {
+                JSONArray arr = jour.optJSONArray(p);
+                if (arr == null) continue;
+                JSONArray garde = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o != null && k.equals(o.optString("k")) && id.equals(o.optString("id"))) continue;
+                    garde.put(o);
+                }
+                jour.put(p, garde);
+            }
+        }
+        return true;
+    }
+
+    /** La file des ✓ en attente, vidée dans la même opération. */
+    static JSONArray prendre(Context ctx) {
+        synchronized (VERROU) {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONArray q;
+            try { q = new JSONArray(sp.getString("actions", "[]")); } catch (Exception e) { q = new JSONArray(); }
+            sp.edit().remove("actions").commit();
+            return q;
+        }
     }
 
     /** Bouton de l'en-tête : ouvre Thêta (open, ajouter, dicter, reglages de ce widget). */

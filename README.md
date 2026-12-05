@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.52.0
+**Cocher ✓ depuis le widget.** Chaque tâche et chaque rappel du widget a un bouton ✓ : la ligne disparaît aussitôt, sans ouvrir Thêta (petit message « ✓ Fait »). À la prochaine ouverture de Thêta (ou au retour dans l'appli), les éléments cochés sont enregistrés : la tâche est faite (une tâche répétée crée la suivante), le rappel est fait pour ce jour-là (un rappel quotidien revient le lendemain et ne sonne plus aujourd'hui), puis tout part vers tes autres appareils à la synchro. Un seul message récapitulatif : « ✓ 2 éléments cochés depuis le widget ». Le bouton ✓ se retire widget par widget dans Réglages › 🧩 Widgets.
+
 ## Nouveautés v3.51.0
 **Widget paramétrable, avec ＋ et 🎙️.** Chaque widget Thêta a ses propres réglages : Réglages › 🧩 Widgets (dans l'appli), ou directement depuis le widget (⚙ dans son en-tête, ou appui long › ✏️ sur Android 12 et plus). On y choisit les parties affichées (En retard, Rappels, Événements, Tâches : une seule ou plusieurs) et leur ordre (flèches ↑ ↓), un titre (« Agenda »…), le fond (sombre, clair ou transparent) et les boutons ＋ Ajouter et 🎙️ Dicter, avec un aperçu en direct. Pour un widget par partie, pose plusieurs widgets. Un réglage « Par défaut » vaut pour les nouveaux widgets. Ces réglages restent propres au téléphone.
 
