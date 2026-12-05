@@ -125,7 +125,7 @@
       var st=S.settings; if(localStorage.getItem('theta_natif_g')!=='1'||st.autoRenew===false||!st.clientId||!st.autoSync||!navigator.onLine) return;
       if(typeof gTok!=='undefined'&&gTok&&gTok.exp-Date.now()>5*60e3) return;
       if(Date.now()-gRenewAt<10*60e3) return; gRenewAt=Date.now();
-      getToken(true,true).then(function(){return sync(false)}).catch(function(){});
+      getToken(true,true).then(function(){ if(typeof autoSyncOk==='function'&&!autoSyncOk()) return; return sync(false) }).catch(function(){});
     }catch(e){}
   }
   if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) setTimeout(gRenouveler,800) });

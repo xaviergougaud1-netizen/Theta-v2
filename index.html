@@ -500,7 +500,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.46.1';
+const VERSION='3.47.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -1436,7 +1436,7 @@ SUBS.google=()=>{
     html+=sec('Agendas importés')+`<div class="card">${s.calendars.map(c=>{const ro=['reader','freeBusyReader'].includes(c.role);return `<div class="srow"><span class="cdot" style="background:${esc(c.color)}"></span><div class="grow">${esc(c.name)}<div class="small muted">${ro?'lecture seule':c.id===s.targetCal?'⭐ agenda par défaut':`<button class="btn sm ghost" data-a="setTarget" data-id="${esc(c.id)}" style="padding:3px 8px;margin-top:3px">Définir par défaut</button>`}</div></div><input type="checkbox" class="sw" data-c="calImport" data-id="${esc(c.id)}" ${c.import?'checked':''} aria-label="Importer"></div>`}).join('')}<button class="btn sm ghost block" data-a="gReloadCals">Actualiser la liste</button></div>`;
   }
   html+=sec('Google Maps (suggestions de lieux)')+`<div class="card"><label class="fld"><span>Clé API Google Maps</span><input type="text" data-c="setting" data-f="mapsKey" value="${esc(s.mapsKey||'')}" placeholder="AIza…" autocomplete="off"></label><details class="guide"><summary>Obtenir la clé (5 min)</summary><ol><li>Console Google › <b>API et services › Bibliothèque</b> : activez <b>Maps JavaScript API</b> et <b>Places API (New)</b>. Google Maps exige un compte de facturation, mais l'usage personnel reste dans le crédit gratuit mensuel.</li><li><b>Identifiants › Créer des identifiants › Clé API</b>.</li><li>Ouvrez la clé : <b>Restrictions › Sites Web</b>, ajoutez <code>${esc(location.origin)}/*</code> ; <b>Restrictions d'API</b> : Maps JavaScript API et Places API (New).</li><li>Copiez la clé ici. Dans un événement, tapez 3 lettres du lieu : les adresses apparaissent.</li></ol></details></div>`;
-  html+=sec('Sauvegarde Google Drive')+`<div class="card"><div class="srow"><div class="grow">Synchroniser toutes mes données entre mes appareils<div class="small muted">Tâches, notes, rappels, habitudes, bibliothèque et emploi du temps passent du PC au téléphone et inversement. ${S.settings.lastDriveSync?'Dernière synchro : '+fmtDate(iso(new Date(S.settings.lastDriveSync)))+' à '+hhmm(new Date(S.settings.lastDriveSync)):'Pas encore synchronisé'}. Les photos restent sur chaque appareil.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveSync" ${s.driveSync!==false?'checked':''}></div><div class="srow"><div class="grow">Sauvegarde automatique quotidienne<div class="small muted">${S.settings.lastDriveBackup?'Dernière : '+fmtDate(iso(new Date(S.settings.lastDriveBackup)))+' à '+hhmm(new Date(S.settings.lastDriveBackup)):'Pas encore de sauvegarde'} · fichier « ${DRIVE_NAME} » dans ton Drive</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveBackup" ${s.driveBackup?'checked':''}></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${ok&&hasDrive()?`<button class="btn sm primary" data-a="driveNow">☁️ Sauvegarder maintenant</button>`:`<button class="btn sm primary" data-a="gDriveAuth" ${s.clientId?'':'disabled'}>☁️ Autoriser Google Drive</button>`}<button class="btn sm ghost" data-a="driveRestore" ${s.clientId?'':'disabled'}>Restaurer depuis Drive</button></div></div>`;
+  html+=sec('Sauvegarde Google Drive')+`<div class="card"><div class="srow"><div class="grow">Synchroniser toutes mes données entre mes appareils<div class="small muted">Tâches, notes, rappels, habitudes, bibliothèque et emploi du temps passent du PC au téléphone et inversement. ${S.settings.lastDriveSync?'Dernière synchro : '+fmtDate(iso(new Date(S.settings.lastDriveSync)))+' à '+hhmm(new Date(S.settings.lastDriveSync)):'Pas encore synchronisé'}. Les photos restent sur chaque appareil.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveSync" ${s.driveSync!==false?'checked':''}></div><div class="srow"><div class="grow">Sauvegarde automatique quotidienne<div class="small muted">${S.settings.lastDriveBackup?'Dernière : '+fmtDate(iso(new Date(S.settings.lastDriveBackup)))+' à '+hhmm(new Date(S.settings.lastDriveBackup)):'Pas encore de sauvegarde'} · fichier « ${DRIVE_NAME} » dans ton Drive</div></div><input type="checkbox" class="sw" data-c="setting" data-f="driveBackup" ${s.driveBackup?'checked':''}></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${ok&&hasDrive()?`<button class="btn sm primary" data-a="driveNow">☁️ Sauvegarder maintenant</button>`:`<button class="btn sm primary" data-a="gDriveAuth" ${s.clientId?'':'disabled'}>☁️ Autoriser Google Drive</button>`}<button class="btn sm ghost" data-a="driveRestore" ${s.clientId?'':'disabled'}>Restaurer depuis Drive</button></div>${rempLire().length?`<div style="margin-top:8px"><button class="btn sm ghost" data-a="rempOpen">🗂️ Versions remplacées (${rempLire().length})</button></div>`:''}</div>`;
   html+=sec('Options')+`<div class="card"><div class="srow"><div class="grow">Reconnexion automatique à Google<div class="small muted">Quand la session expire (toutes les heures), Thêta la renouvelle seule${gAccount()?' avec le compte '+esc(gAccount()):''}. Décoche si la fenêtre Google te dérange : il faudra alors toucher « Synchroniser ».</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoRenew" ${s.autoRenew!==false?'checked':''}></div><div class="srow"><div class="grow">Rappels avec alerte sur le téléphone<div class="small muted">Réglage par défaut : chaque rappel est ajouté à Google Agenda (🔔) avec une notification, ton téléphone sonne même Thêta fermée. Tu peux le changer rappel par rappel. Sans heure : à ${esc(s.dayStart)}.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushReminders" ${s.pushReminders?'checked':''}></div><div class="srow"><div class="grow">Envoyer aussi les tâches datées<div class="small muted">Elles apparaissent avec ✅ dans l'agenda par défaut</div></div><input type="checkbox" class="sw" data-c="setting" data-f="pushTasks" ${s.pushTasks?'checked':''}></div><div class="srow"><div class="grow">Synchro automatique<div class="small muted">À l'ouverture et après chaque modification, tant que la session Google est active (1 h)</div></div><input type="checkbox" class="sw" data-c="setting" data-f="autoSync" ${s.autoSync?'checked':''}></div></div>`;
   html+=`<details class="card guide" style="margin-top:14px" ${s.clientId?'':'open'}><summary>Guide : obtenir l'identifiant client (10 min, une seule fois)</summary><ol>
 <li>Ouvrez <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com</a> et créez un projet « Thêta ».</li>
@@ -1515,7 +1515,7 @@ function openSheet(title,body,opt={}){
   sheetOpen=true;
   const af=sh.querySelector('[data-af]'); if(af&&!sheetQuiet) setTimeout(()=>af.focus(),260); sheetQuiet=false;
 }
-function hideSheet(){sheetOpen=false;const w=$('#sheetWrap');w.classList.remove('open');setTimeout(()=>{if(!sheetOpen)w.classList.add('hidden')},230)}
+function hideSheet(){sheetOpen=false;const w=$('#sheetWrap');w.classList.remove('open');setTimeout(()=>{if(!sheetOpen)w.classList.add('hidden')},230);if(syncLater)setTimeout(runSyncLater,800)}
 function closeSheet(){if(!sheetOpen)return;hideSheet();if(history.state&&history.state.sheet){ignorePop=true;history.back()}}
 
 function markPending(o,kind){
@@ -2103,9 +2103,26 @@ function fromG(g){
   const s=new Date(g.start.dateTime),e=new Date(g.end.dateTime),sd=iso(s),ed=iso(e);
   return {date:sd,endDate:ed>sd&&!(hhmm(e)==='00:00'&&addDays(sd,1)===ed)?ed:null,start:hhmm(s),end:hhmm(e)==='00:00'&&ed>sd?'23:59':hhmm(e)};
 }
+// Pas de synchro automatique pendant qu'une fiche est ouverte ou qu'on tape un texte : elle est reportée (syncLater) et relancée à la fermeture.
+let syncLater=false;
+function syncBusyUI(){
+  if(sheetOpen) return true;
+  const a=document.activeElement;
+  return !!(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|email|url|tel|number|password|date|time)?$/i.test(a.type||''))));
+}
+function autoSyncOk(){
+  if(syncBusyUI()){ syncLater=true; return false }
+  return !syncing&&navigator.onLine;
+}
+function runSyncLater(){
+  if(!syncLater||syncBusyUI()) return;
+  syncLater=false;
+  if(S.settings.autoSync&&S.settings.clientId&&tokValid()&&navigator.onLine&&!syncing) sync(false);
+}
+document.addEventListener('focusout',()=>{ if(syncLater) setTimeout(runSyncLater,800) });
 function queueSync(){
   if(!S.settings.autoSync||!S.settings.clientId||!tokValid()) return;
-  clearTimeout(syncT); syncT=setTimeout(()=>sync(false),1500);
+  clearTimeout(syncT); syncT=setTimeout(()=>{ if(autoSyncOk()) sync(false) },1500);
 }
 async function sync(interactive){
   if(syncing) return;
@@ -2240,6 +2257,23 @@ const SYNC_NAME='Thêta - synchro.json';
 const SYNC_COLLS=['tasks','events','items','notes','reminders','habits','ideas','loans','folders'];
 const SYNC_PREFS=['classDays','classStart','classEnd','lunchFree','lunchStart','lunchEnd','directionDays','dechargeKw','zone','dayStart','dayEnd','defaultDuration','badges','rapWho'];
 const SKIP_KEYS=new Set(['updatedAt','sync','syncErr','gUpdated']);
+/* Versions remplacées : quand deux appareils ont modifié le même élément entre deux synchros, la plus récente gagne
+   et l'autre est gardée 30 jours sur cet appareil (hors de S : ni synchronisée, ni exportée). */
+const REMP_KEY='theta_v2_remplacees', REMP_JOURS=30, REMP_MAX=300;
+const REMP_ICO={tasks:'✅',events:'📅',items:'📝',notes:'📝',reminders:'🔔',habits:'🔁',ideas:'💡',loans:'📚',folders:'📁'};
+function rempLire(){ try{ const a=JSON.parse(localStorage.getItem(REMP_KEY)); return Array.isArray(a)?a:[] }catch(e){ return [] } }
+function rempEcrire(a){
+  const lim=Date.now()-REMP_JOURS*864e5;
+  a=a.filter(x=>x&&x.rec&&x.at>=lim).slice(-REMP_MAX);
+  try{ if(a.length) localStorage.setItem(REMP_KEY,JSON.stringify(a)); else localStorage.removeItem(REMP_KEY) }catch(e){ console.warn(e) }
+  return a;
+}
+function rempAjouter(c,rec,de){
+  const a=rempLire(), h=recKey(rec);
+  if(a.some(x=>x.c===c&&x.id===rec.id&&recKey(x.rec)===h)) return;
+  a.push({c,id:rec.id,titre:String(rec.title||rec.name||rec.text||'(sans titre)').slice(0,120),at:Date.now(),quand:rec.updatedAt||0,de,rec:JSON.parse(JSON.stringify(rec))});
+  rempEcrire(a);
+}
 const recKey=r=>JSON.stringify(r,(k,v)=>SKIP_KEYS.has(k)?undefined:v);
 const prefPick=()=>{const o={};SYNC_PREFS.forEach(k=>o[k]=S.settings[k]);o.loanPlaces=S.loanPlaces;return o};
 let SNAP=null;
@@ -2254,7 +2288,7 @@ function stamp(){
   for(const k in S.tomb) if(now-S.tomb[k]>90*864e5) delete S.tomb[k];
   return ch;
 }
-const syncPayload=()=>{const data={};SYNC_COLLS.forEach(c=>data[c]=S[c]||[]);return {app:'theta-sync',v:1,at:Date.now(),data,tomb:S.tomb||{},prefs:prefPick(),prefAt:S.settings.prefAt||0}};
+const syncPayload=()=>{const data={};SYNC_COLLS.forEach(c=>data[c]=S[c]||[]);return {app:'theta-sync',v:1,appV:VERSION,at:Date.now(),data,tomb:S.tomb||{},prefs:prefPick(),prefAt:S.settings.prefAt||0}};
 // Fusionne le fichier distant : pour chaque élément, la version la plus récente gagne ; les suppressions sont appliquées
 function folderMap(R){
   const L=S.folders||[], Lids=new Set(L.map(f=>f.id)), Rids=new Set(R.map(f=>f.id));
@@ -2264,7 +2298,7 @@ function folderMap(R){
   return m;
 }
 function mergeRemote(rem){
-  let n=0; S.tomb=S.tomb||{}; if(!SNAP) snapAll();
+  let n=0, T=S.settings.lastDriveSync||0; S.tomb=S.tomb||{}; if(!SNAP) snapAll();
   if(rem.data&&rem.data.folders){
     const m=folderMap(rem.data.folders);
     if(Object.keys(m).length){
@@ -2279,11 +2313,22 @@ function mergeRemote(rem){
     const ids=[...L.map(r=>r.id),...R.filter(r=>!Lm.has(r.id)).map(r=>r.id)], res=[];
     for(const id of ids){
       const l=Lm.get(id), r=Rm.get(id), k=c+':'+id;
-      let w=l;
-      if(r&&(!l||(r.updatedAt||0)>(l.updatedAt||0))){ w={...r}; if(w.sync==='pending') w.sync=w.gid?'ok':null; delete w.syncErr; }
+      let w=l, won=false;
+      if(r&&l&&T>0&&(l.updatedAt||0)>T&&(r.updatedAt||0)>T&&recKey(l)!==recKey(r)){
+        // modifié des deux côtés depuis la dernière synchro : la plus récente gagne, l'autre est gardée
+        if((r.updatedAt||0)>(l.updatedAt||0)) rempAjouter(c,l,'cet appareil'); else rempAjouter(c,r,'un autre appareil');
+      }
+      if(r&&(!l||(r.updatedAt||0)>(l.updatedAt||0))){
+        if(l){ for(const key of Object.keys(l)) if(!(key in r)) delete l[key]; Object.assign(l,r); w=l; }  // sur place : une fiche ouverte garde le bon objet
+        else w={...r};
+        if(w.sync==='pending') w.sync=w.gid?'ok':null; delete w.syncErr; won=true;
+      }
       const ts=S.tomb[k];
-      if(ts&&ts>=(w.updatedAt||w.created||0)){ if(l) n++; delete SNAP[k]; continue; }
-      if(w!==l){ n++; SNAP[k]=recKey(w); }
+      if(ts&&ts>=(w.updatedAt||w.created||0)){
+        if(T>0&&(w.updatedAt||0)>T) rempAjouter(c,w,won?'un autre appareil':'cet appareil');  // supprimé d'un côté, modifié de l'autre
+        if(l) n++; delete SNAP[k]; continue;
+      }
+      if(won){ n++; SNAP[k]=recKey(w); }
       res.push(w);
     }
     S[c]=res;
@@ -2308,7 +2353,7 @@ async function driveSync(){
   if(id){try{rem=await gfetch(`${DRIVE}/files/${enc(id)}?alt=media`)}catch(e){if(e.status===404)id=null;else throw e}}
   n+=rem&&rem.app==='theta-sync'?mergeRemote(rem):0;
   stamp(); const pay=syncPayload(), body=JSON.stringify(pay);
-  const same=rem&&rem.app==='theta-sync'&&JSON.stringify({...rem,at:0})===JSON.stringify({...pay,at:0});
+  const same=rem&&rem.app==='theta-sync'&&JSON.stringify({...rem,at:0,appV:0})===JSON.stringify({...pay,at:0,appV:0});
   if(!same){
     if(id){ await gfetch(`${DRIVE_UP}/files/${enc(id)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body}); }
     else{
@@ -2555,6 +2600,23 @@ const A={
   focusField(id){ const el=document.querySelector('#shForm [name="'+id+'"]'); if(el){ el.focus(); const n=el.value.length; try{el.setSelectionRange(n,n)}catch(e){} } },
   newTaskFri(){ taskSheet(null,{date:nextFriday()}); },
   editTask(id){ const x=S.tasks.find(x=>x.id===id); if(x) taskSheet(x); },
+  rempOpen(){
+    const L=rempEcrire(rempLire());
+    if(!L.length){ if(sheetOpen) closeSheet(); render(); toast('Aucune version remplacée'); return }
+    const fd=t=>fmtDate(iso(new Date(t)))+' à '+hhmm(new Date(t));
+    openSheet('🗂️ Versions remplacées',`<p class="small muted">Quand tu modifies le même élément sur deux appareils avant une synchro, la version la plus récente est gardée et l'autre est rangée ici pendant 30 jours. Ces copies restent sur cet appareil.</p><div class="list">${L.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<div class="card"><div><b>${REMP_ICO[x.c]||'•'} ${esc(x.titre)}</b></div><div class="small muted">Remplacée le ${fd(x.at)} · version de ${x.quand?fd(x.quand):'date inconnue'}, venait de ${esc(x.de)}</div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn sm primary" data-a="rempRestore" data-id="${i}">Restaurer</button><button type="button" class="btn sm ghost" data-a="rempForget" data-id="${i}">Oublier</button></div></div>`).join('')}</div>`);
+  },
+  rempRestore(id){
+    const L=rempLire(), x=L[+id]; if(!x) return;
+    const rec=JSON.parse(JSON.stringify(x.rec)), arr=S[x.c]||(S[x.c]=[]), at=arr.findIndex(o=>o.id===rec.id);
+    rec.updatedAt=Date.now();
+    if(x.c==='tasks') markPending(rec,'task'); else if(x.c==='events') markPending(rec,'event'); else if(x.c==='reminders') markPending(rec,'rem');
+    if(at>=0){ const o=arr[at]; for(const key of Object.keys(o)) if(!(key in rec)) delete o[key]; Object.assign(o,rec); } else arr.push(rec);
+    if(S.tomb) delete S.tomb[x.c+':'+rec.id];
+    L.splice(+id,1); rempEcrire(L); save(); toast('Restauré : '+x.titre);
+    if(L.length) A.rempOpen(); else { closeSheet(); render(); }
+  },
+  rempForget(id){ const L=rempLire(); L.splice(+id,1); rempEcrire(L); if(L.length) A.rempOpen(); else { closeSheet(); render(); } },
   toggleTask(id){
     const x=S.tasks.find(x=>x.id===id); if(!x) return; x.done=!x.done; x.doneAt=x.done?Date.now():null;
     if(x.done&&x.recur&&x.recur!=='none'&&!x.nextId){
@@ -3045,7 +3107,7 @@ function init(){
   setInterval(checkReminders,30000); checkReminders();
   if(tokValid()&&S.settings.autoSync) setTimeout(()=>sync(false),1200);
   // Vérifie les nouveautés toutes les 2 min 30 tant que Thêta est ouverte
-  setInterval(()=>{ if(document.visibilityState==='visible'&&navigator.onLine&&tokValid()&&S.settings.autoSync&&!sheetOpen) sync(false); },150000);
+  setInterval(()=>{ if(document.visibilityState==='visible'&&navigator.onLine&&tokValid()&&S.settings.autoSync&&autoSyncOk()) sync(false); },150000);
   // Session Google expirée (ou presque) : on la renouvelle au toucher (ou au clic) de la barre d'onglets, puis on synchronise.
   // « click » et non « pointerup » : à la souris, pointerup ne compte pas comme un geste, le navigateur bloquait la fenêtre Google (v3.40.1).
   let renewAt=0, renewOff=false;
@@ -3063,7 +3125,7 @@ function init(){
   document.addEventListener('touchend',e=>{ if(!agSw) return; const t=e.changedTouches[0], dx=t.clientX-agSw.x, dy=t.clientY-agSw.y, dt=Date.now()-agSw.at; agSw=null;
     if(TD.on||performance.now()<TD.until) return;
     if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*0.6&&dt<700) A.agendaStep(dx<0?1:-1); },{passive:true});
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(!sheetOpen&&document.activeElement.tagName!=='TEXTAREA') render(); checkReminders(); if(tokValid()&&S.settings.autoSync) sync(false); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(!sheetOpen&&document.activeElement.tagName!=='TEXTAREA') render(); checkReminders(); if(tokValid()&&S.settings.autoSync&&autoSyncOk()) sync(false); } });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
 }
 init();

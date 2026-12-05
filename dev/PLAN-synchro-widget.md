@@ -60,18 +60,18 @@ Plan précédent (appli Android, étapes 0 à 5, terminé) : `dev/PLAN.md`.
 
 ---
 
-## Étape 1 · Synchro sans écrasement + « Versions remplacées » (v3.47.0, web et appli)
-Fichier : index.html.
-- [ ] `autoSyncOk()` : faux si `sheetOpen`, si `document.activeElement` est un `INPUT`/`TEXTAREA` (hors recherche), si `syncing` ou hors ligne. `queueSync()`, le minuteur et `visibilitychange` passent par ce test ; si refusé à cause d'une fiche, poser `syncLater=true`, et relancer `queueSync()` 800 ms après la fermeture de la fiche (`hideSheet`).
-- [ ] `mergeRemote()` : quand la version distante gagne et qu'un objet local existe, **mettre à jour l'objet local en place** (supprimer ses clés absentes du distant, puis `Object.assign`), au lieu de `w={...r}`. Garder `sync`/`syncErr` comme aujourd'hui.
-- [ ] Détection de conflit dans `mergeRemote()` : soit `T = S.settings.lastDriveSync || 0`. Si **les deux** versions ont changé depuis `T` (`l.updatedAt > T` et `r.updatedAt > T`) et diffèrent (`recKey`), la perdante est copiée dans `theta_v2_remplacees` : `{c: collection, id, titre, at: Date.now(), quand: updatedAt de la perdante, de: 'cet appareil' | 'autre appareil', rec: copie}`. Idem quand une **suppression** l'emporte sur une modification faite depuis `T` (la version modifiée est gardée).
-- [ ] Ajouter `appV: VERSION` dans `syncPayload()` (lu par personne pour l'instant, sert au diagnostic).
-- [ ] Plus › Google Agenda › Sauvegarde Google Drive : ligne « 🗂️ Versions remplacées (N) » (masquée si 0) → fiche : liste (icône du type, titre, « remplacée le … · venait de … »), bouton **Restaurer** (remet la copie à sa place, `updatedAt = now`, retire la pierre tombale `S.tomb[c+':'+id]` si elle existe, `save()`, toast « Restauré : … ») et **Oublier**. Purge automatique au-delà de 30 jours / 300 entrées.
+## Étape 1 · Synchro sans écrasement + « Versions remplacées » (v3.47.0, web et appli) ✅ fait le 05/12/2026
+Fichier : index.html. Tests : `node dev/tests/etape1.test.js` (faux Google partagé : `dev/tests/faux-google.js`, réutilisable aux étapes suivantes).
+- [x] `autoSyncOk()` : faux si `sheetOpen`, si `document.activeElement` est un `INPUT`/`TEXTAREA` (hors recherche), si `syncing` ou hors ligne. `queueSync()`, le minuteur et `visibilitychange` passent par ce test ; si refusé à cause d'une fiche, poser `syncLater=true`, et relancer `queueSync()` 800 ms après la fermeture de la fiche (`hideSheet`).
+- [x] `mergeRemote()` : quand la version distante gagne et qu'un objet local existe, **mettre à jour l'objet local en place** (supprimer ses clés absentes du distant, puis `Object.assign`), au lieu de `w={...r}`. Garder `sync`/`syncErr` comme aujourd'hui.
+- [x] Détection de conflit dans `mergeRemote()` : soit `T = S.settings.lastDriveSync || 0`. Si **les deux** versions ont changé depuis `T` (`l.updatedAt > T` et `r.updatedAt > T`) et diffèrent (`recKey`), la perdante est copiée dans `theta_v2_remplacees` : `{c: collection, id, titre, at: Date.now(), quand: updatedAt de la perdante, de: 'cet appareil' | 'autre appareil', rec: copie}`. Idem quand une **suppression** l'emporte sur une modification faite depuis `T` (la version modifiée est gardée).
+- [x] Ajouter `appV: VERSION` dans `syncPayload()` (lu par personne pour l'instant, sert au diagnostic).
+- [x] Plus › Google Agenda › Sauvegarde Google Drive : ligne « 🗂️ Versions remplacées (N) » (masquée si 0) → fiche : liste (icône du type, titre, « remplacée le … · venait de … »), bouton **Restaurer** (remet la copie à sa place, `updatedAt = now`, retire la pierre tombale `S.tomb[c+':'+id]` si elle existe, `save()`, toast « Restauré : … ») et **Oublier**. Purge automatique au-delà de 30 jours / 300 entrées.
 - **Tests (Playwright, 2 pages + faux Drive commun)** : même tâche modifiée sur A puis B → B gagne, la version A est dans « Versions remplacées » de l'appareil qui a perdu sa version ; Restaurer → la version A revient sur les deux après synchro. Suppression sur A + modification sur B → copie gardée. Fiche ouverte sur A pendant qu'une synchro reçoit une modification de la même tâche → aucune synchro avant fermeture, puis « Enregistrer » garde la saisie et la synchro suivante l'envoie. Premier lancement vide qui se synchronise → récupère tout, n'efface rien sur Drive. Rechargement avec données : rien ne change.
 - **Xavier teste (téléphone + ordi)** :
   1. Sur l'ordi, renomme une tâche « Essai A ». Sans synchroniser le téléphone, renomme la même tâche « Essai B » sur le téléphone.
   2. Synchronise l'ordi, puis le téléphone : la tâche s'appelle « Essai B » partout.
-  3. Sur l'ordi : Plus › Google Agenda › 🗂️ Versions remplacées : « Essai A » y est. Touche Restaurer : après synchro, « Essai A » revient aussi sur le téléphone.
+  3. **Sur l'appareil qui a synchronisé en second** (ici le téléphone, celui qui a vu les deux versions) : Plus › Google Agenda › 🗂️ Versions remplacées : « Essai A » y est. Touche Restaurer : après synchro, « Essai A » revient aussi sur l'ordi. (La copie n'est gardée que sur l'appareil qui détecte le conflit.)
   4. Ouvre une tâche dans l'appli, attends 3 minutes fiche ouverte, enregistre : ta saisie est bien là.
 
 ## Étape 2 · Plus de doublons dans Google Agenda (v3.48.0, web et appli)
