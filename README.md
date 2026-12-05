@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.52.1
+**Widget : le ✓ coche vraiment.** Toucher ✓ dans le widget ouvrait Thêta au lieu de cocher : c'est corrigé (la ligne disparaît du widget, Thêta ne s'ouvre pas).
+
 ## Nouveautés v3.52.0
 **Cocher ✓ depuis le widget.** Chaque tâche et chaque rappel du widget a un bouton ✓ : la ligne disparaît aussitôt, sans ouvrir Thêta (petit message « ✓ Fait »). À la prochaine ouverture de Thêta (ou au retour dans l'appli), les éléments cochés sont enregistrés : la tâche est faite (une tâche répétée crée la suivante), le rappel est fait pour ce jour-là (un rappel quotidien revient le lendemain et ne sonne plus aujourd'hui), puis tout part vers tes autres appareils à la synchro. Un seul message récapitulatif : « ✓ 2 éléments cochés depuis le widget ». Le bouton ✓ se retire widget par widget dans Réglages › 🧩 Widgets.
 

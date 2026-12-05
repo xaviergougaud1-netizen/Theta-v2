@@ -169,6 +169,7 @@ Notes de réalisation (v3.52.0) :
 - Le ✓ passe par `ThetaWidgetActivity` (non exportée, `go=fait`) → `ThetaWidgetProvider.cocher()` : file `actions` + retrait de la ligne (`retirer()`, fonction pure : tâche de tous les jours, rappel du seul jour coché), le tout sous un verrou ; `prendre()` lit et vide la file sous le même verrou.
 - natif.js `appliquerActions()` : au démarrage (avant le premier envoi au widget) et à chaque retour ; toasts de `toggleTask` coupés le temps du traitement, puis un seul message ; ensuite le widget est réécrit depuis l'état de Thêta.
 - Réglage « ✓ Cocher depuis le widget » par widget (champ `chk`, prévu dès l'étape 5).
+- v3.52.1 : le ✓ ouvrait Thêta. Cause : à la fusion (`Intent.fillIn`), Android garde les extras du **modèle** ; le modèle portait `go=open`, qui écrasait le `go=fait` du bouton. Le modèle n'a plus d'extras (vérifié avec le vrai `Intent` d'android-all).
 
 ## Après chaque étape
 - Cocher la case ici, ligne « Nouveautés » dans le README, `VERSION` + `CACHE`.

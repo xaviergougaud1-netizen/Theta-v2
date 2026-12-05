@@ -84,8 +84,8 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
             rv.setRemoteAdapter(R.id.tw_list, svc);
             rv.setEmptyView(R.id.tw_list, R.id.tw_empty);
 
+            // modèle SANS extras : à la fusion, Android garde ceux du modèle et ignorerait le « go=fait » du bouton ✓
             Intent ligne = new Intent(ctx, ThetaWidgetActivity.class);
-            ligne.putExtra("go", "open");
             rv.setPendingIntentTemplate(R.id.tw_list, PendingIntent.getActivity(ctx, id * 10 + 1, ligne, flagsMutable()));
 
             PendingIntent pi = bouton(ctx, id, 2, "open");
