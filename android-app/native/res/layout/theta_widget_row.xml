@@ -33,7 +33,7 @@
         android:ellipsize="end" />
     <TextView
         android:id="@+id/tw_chk"
-        android:layout_width="38dp"
+        android:layout_width="46dp"
         android:layout_height="30dp"
         android:gravity="center"
         android:text="✓"

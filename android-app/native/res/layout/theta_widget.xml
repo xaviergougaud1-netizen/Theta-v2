@@ -43,8 +43,26 @@
             android:ellipsize="end" />
         </LinearLayout>
         <TextView
+            android:id="@+id/tw_prev"
+            android:layout_width="30dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="‹"
+            android:textColor="#EEF1F7"
+            android:textSize="24sp"
+            android:contentDescription="Jour précédent" />
+        <TextView
+            android:id="@+id/tw_next"
+            android:layout_width="30dp"
+            android:layout_height="32dp"
+            android:gravity="center"
+            android:text="›"
+            android:textColor="#EEF1F7"
+            android:textSize="24sp"
+            android:contentDescription="Jour suivant" />
+        <TextView
             android:id="@+id/tw_plus"
-            android:layout_width="36dp"
+            android:layout_width="32dp"
             android:layout_height="32dp"
             android:gravity="center"
             android:text="＋"
@@ -88,6 +106,20 @@
         android:text="@string/theta_widget_vide"
         android:textColor="#959DB0"
         android:textSize="14sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tw_undo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="6dp"
+        android:text="↩ Annuler"
+        android:textColor="#2DD4BF"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:singleLine="true"
+        android:ellipsize="end"
         android:visibility="gone" />
 
     <TextView

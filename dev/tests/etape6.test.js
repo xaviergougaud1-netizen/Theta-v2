@@ -72,6 +72,7 @@ const CAP=`(function(){var P=function(v){return Promise.resolve(v)},L={};window.
   await reel(500);
   ok(await N.ev(()=>!!document.querySelector('#wg-11 [data-f="chk"]')),'case « ✓ Cocher depuis le widget » par widget');
   ok(await N.ev(()=>document.getElementById('main').textContent.includes('enregistré à la prochaine ouverture de Thêta')),'aide affichée');
+  ok(await N.ev(()=>document.getElementById('main').textContent.includes('Deux touchers')&&document.getElementById('main').textContent.includes('masqué ✕')),'aide : deux touchers, ✕ masque seulement dans le widget');
   ok(N.erreurs.length===0,'aucune erreur JS '+N.erreurs.join('|'));
 
   await browser.close(); console.log(ko?`\n${ko} ÉCHEC(S)`:'\nTOUT PASSE'); process.exit(ko?1:0);

@@ -171,6 +171,13 @@ Notes de réalisation (v3.52.0) :
 - Réglage « ✓ Cocher depuis le widget » par widget (champ `chk`, prévu dès l'étape 5).
 - v3.52.1 : le ✓ ouvrait Thêta. Cause : à la fusion (`Intent.fillIn`), Android garde les extras du **modèle** ; le modèle portait `go=open`, qui écrasait le `go=fait` du bouton. Le modèle n'a plus d'extras (vérifié avec le vrai `Intent` d'android-all).
 
+## Étape 7 · Widget : jours suivants, masquer, annuler (v3.53.0) ✅
+- ‹ › dans l'en-tête (diffusion `NAV` vers le provider ; décalage 0 à 6 par widget, remis à 0 le lendemain ; ▶ seulement si Thêta a envoyé le jour suivant) ; le titre ouvre Thêta sur le jour affiché (`widget/open?day=`).
+- ✓ (tâche, rappel) et ✕ (événement) en **deux touchers** : 1er toucher = « arme » la ligne 4 s (« Sûr ? » orange, préférence `arm`) ; 2e toucher = `confirmer()` : la ligne est cachée (liste `retires`), tâche/rappel entrent dans la file `actions` de Thêta (inchangé), `dernier` mémorise l'action 6 s pour la barre « ↩ Annuler » (`annuler()` retire la ligne cachée ET l'entrée de la file, tant que Thêta ne l'a pas prise).
+- Événement masqué : **seulement dans le widget** et pour ce jour-là (clé `evt|id|jour`) ; Thêta n'est pas modifié (pas de `hidEv`). Tâche : cachée sur tous les jours (même id) ; rappel : ce jour-là.
+- Redessin à la fin des délais : `Handler` (processus) + alarme de secours `RAFRAICHIR`. `prendre()` (Thêta ouvert) vide la file et oublie les tâches/rappels cachés (Thêta les a appliqués) mais garde les événements masqués ; purge des entrées passées.
+- Vérifié hors appareil : compilation javac + logique pure (filtre, purge, annulation, titres) sur la JVM ; le comportement réel des PendingIntent/alarmes se teste sur le téléphone.
+
 ## Après chaque étape
 - Cocher la case ici, ligne « Nouveautés » dans le README, `VERSION` + `CACHE`.
 - Catalogue « Mes créations » (fiche Thêta, partie « Appli Android ») : nouvelle version.

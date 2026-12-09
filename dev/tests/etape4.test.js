@@ -106,6 +106,10 @@ const CAP=`(function(){var P=function(v){return Promise.resolve(v)},L={};window.
   await ouvrir('fr.xaviergougaud.theta://widget/open'); await reel(500);
   ok(await N.ev(()=>view==='jour'&&jourOff===0),'toucher le titre du widget : Jour, aujourd\'hui');
   await N.ev(()=>{ view='taches'; render(); });
+  await ouvrir('fr.xaviergougaud.theta://widget/open?day='+await N.ev(()=>addDays(today(),2))); await reel(500);
+  ok(await N.ev(()=>view==='jour'&&jourOff===2),'titre du widget sur un jour suivant (flèches) : Jour sur ce jour-là');
+  await N.ev(()=>{ jourOff=0; });
+  await N.ev(()=>{ view='taches'; render(); });
   await ouvrir('https://exemple.fr/autre'); await reel(400);
   ok(await N.ev(()=>view)==='taches','une autre adresse ne change rien');
   ok(N.erreurs.length===0,'aucune erreur JS '+N.erreurs.join('|'));

@@ -37,7 +37,7 @@ public class ThetaWidgetService extends RemoteViewsService {
 
     /** Construit la liste du jour à partir du JSON : parties choisies, dans l'ordre choisi ;
      *  un intertitre par partie seulement s'il y en a plusieurs (fonction séparée : testable). */
-    static List<Ligne> construire(JSONObject d, String j, List<String> parts) {
+    static List<Ligne> construire(JSONObject d, String j, List<String> parts, java.util.Set<String> retires) {
         List<Ligne> out = new ArrayList<>();
         if (d == null) return out;
         JSONObject days = d.optJSONObject("days");
@@ -48,15 +48,22 @@ public class ThetaWidgetService extends RemoteViewsService {
             if (p == null) continue;
             JSONArray a = jour.optJSONArray(p[0]);
             if (a == null || a.length() == 0) continue;
+            // lignes cochées / masquées : retirées avant de compter (« En retard · 2 » reste juste)
+            List<JSONObject> gardees = new ArrayList<>();
+            for (int i = 0; i < a.length() && gardees.size() < 40; i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                if (retires != null && retires.contains(ThetaWidgetProvider.cle(o.optString("k"), o.optString("id"), j))) continue;
+                gardees.add(o);
+            }
+            if (gardees.isEmpty()) continue;
             if (parts.size() > 1) {
                 Ligne s = new Ligne();
-                s.sec = true; s.texte = p[1] + " · " + a.length();
+                s.sec = true; s.texte = p[1] + " · " + gardees.size();
                 out.add(s);
             }
             int c = Color.parseColor(p[2]);
-            for (int i = 0; i < a.length() && i < 40; i++) {
-                JSONObject o = a.optJSONObject(i);
-                if (o == null) continue;
+            for (JSONObject o : gardees) {
                 Ligne l = new Ligne();
                 l.texte = o.optString("t", "");
                 l.h = o.optString("h", "");
@@ -76,6 +83,7 @@ public class ThetaWidgetService extends RemoteViewsService {
         final int wid;
         ThetaWidgetCfg cfg = new ThetaWidgetCfg();
         List<Ligne> lignes = new ArrayList<>();
+        String jourW = ThetaWidgetProvider.jour();
 
         Lignes(Context ctx, int wid) { this.ctx = ctx; this.wid = wid; }
 
@@ -85,7 +93,8 @@ public class ThetaWidgetService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             cfg = ThetaWidgetCfg.de(ctx, wid);
-            lignes = construire(ThetaWidgetProvider.donnees(ctx), ThetaWidgetProvider.jour(), cfg.parts);
+            jourW = ThetaWidgetProvider.jourAffiche(ctx, wid);
+            lignes = construire(ThetaWidgetProvider.donnees(ctx), jourW, cfg.parts, ThetaWidgetProvider.retires(ctx));
         }
 
         @Override public int getCount() { return lignes.size(); }
@@ -112,14 +121,21 @@ public class ThetaWidgetService extends RemoteViewsService {
             fill.putExtra("id", l.id);
             fill.putExtra("day", l.jour);
             rv.setOnClickFillInIntent(R.id.tw_row, fill);
-            // ✓ : tâches et rappels seulement (pas les événements), si le réglage du widget le permet
-            if (cfg.chk && !"evt".equals(l.k)) {
+            // ✓ (tâche, rappel) ou ✕ (événement : masqué dans le widget) : 1er toucher « Sûr ? », 2e toucher fait
+            if (cfg.chk) {
+                boolean evt = "evt".equals(l.k);
+                boolean arme = ThetaWidgetProvider.armee(ctx, ThetaWidgetProvider.cle(l.k, l.id, l.jour));
                 Intent fait = new Intent();
-                fait.putExtra("go", "fait");
+                fait.putExtra("go", evt ? "masquer" : "fait");
                 fait.putExtra("k", l.k);
                 fait.putExtra("id", l.id);
                 fait.putExtra("day", l.jour);
+                fait.putExtra("t", l.texte.length() > 50 ? l.texte.substring(0, 50) + "…" : l.texte);
                 rv.setViewVisibility(R.id.tw_chk, View.VISIBLE);
+                rv.setTextViewText(R.id.tw_chk, arme ? "Sûr ?" : (evt ? "✕" : "✓"));
+                rv.setTextViewTextSize(R.id.tw_chk, android.util.TypedValue.COMPLEX_UNIT_SP, arme ? 11 : 17);
+                rv.setTextColor(R.id.tw_chk, arme ? 0xFF1A1200 : (evt ? cfg.discret() : 0xFF2DD4BF));
+                rv.setInt(R.id.tw_chk, "setBackgroundResource", arme ? R.drawable.theta_widget_arme : 0);
                 rv.setOnClickFillInIntent(R.id.tw_chk, fait);
             } else {
                 rv.setViewVisibility(R.id.tw_chk, View.GONE);

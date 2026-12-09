@@ -322,7 +322,7 @@
     c.parts.forEach(function(k){
       var a=j[k]; if(!a.length) return;
       if(c.parts.length>1) h+='<div style="font-size:10px;font-weight:700;text-transform:uppercase;color:'+mu+';margin-top:5px">'+WPARTS[k][0]+' · '+a.length+'</div>';
-      a.slice(0,3).forEach(function(l){ h+='<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0"><span style="color:'+WPARTS[k][1]+'">●</span><span style="width:40px;color:'+mu+';font-size:11px">'+esc(l.h||(k==='evts'?'Journée':''))+'</span><span style="flex:1;color:'+fg+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(l.t)+'</span>'+(c.chk&&k!=='evts'?'<span style="color:#2dd4bf;font-weight:700">✓</span>':'')+'</div>' });
+      a.slice(0,3).forEach(function(l){ h+='<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0"><span style="color:'+WPARTS[k][1]+'">●</span><span style="width:40px;color:'+mu+';font-size:11px">'+esc(l.h||(k==='evts'?'Journée':''))+'</span><span style="flex:1;color:'+fg+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(l.t)+'</span>'+(c.chk?(k==='evts'?'<span style="color:'+mu+'">✕</span>':'<span style="color:#2dd4bf;font-weight:700">✓</span>'):'')+'</div>' });
       if(a.length>3) h+='<div style="font-size:11px;color:'+mu+';padding-left:22px">… '+(a.length-3)+' de plus</div>';
     });
     var dt=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
@@ -346,14 +346,14 @@
       wApercu(c)+'<div class="small muted" style="margin-top:4px">Parties affichées (au moins une), dans cet ordre :</div>'+parts+
       '<label class="fld"><span>Titre</span><input type="text" data-c="wgSet" data-id="'+id+'" data-f="titre" maxlength="40" placeholder="Aujourd\'hui" value="'+esc(c.titre)+'"></label>'+
       '<label class="fld"><span>Fond</span><select data-c="wgSet" data-id="'+id+'" data-f="fond">'+[['sombre','Sombre'],['clair','Clair'],['transparent','Transparent']].map(function(o){return '<option value="'+o[0]+'" '+(c.fond===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
-      sw('chk','✓ Cocher depuis le widget')+sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
+      sw('chk','✓ Cocher · ✕ masquer depuis le widget<div class="small muted">Deux touchers (« Sûr ? »), puis « Annuler » pendant quelques secondes</div>')+sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
       (propre?'<button type="button" class="btn sm ghost" data-a="wgReset" data-id="'+id+'" style="margin-top:6px">Revenir au réglage par défaut</button>':'')+'</div>';
   }
   function widgetRegHtml(){
     if(!WG) return '';
     return '<div class="sec">🧩 Widgets</div><div class="card"><div class="small muted">Pose un widget : appui long sur l\'écran d\'accueil › Widgets › Thêta. '+
       'Pour un widget par partie, pose plusieurs widgets et choisis une partie dans chacun. Le ⚙ du widget (ou appui long › ✏️) ouvre directement ses réglages. Réglages propres à ce téléphone.</div>'+
-      '<div class="small muted" style="margin-top:6px">Un élément coché ✓ depuis le widget est enregistré à la prochaine ouverture de Thêta (puis envoyé à tes autres appareils).</div>'+
+      '<div class="small muted" style="margin-top:6px">Un élément coché ✓ depuis le widget est enregistré à la prochaine ouverture de Thêta (puis envoyé à tes autres appareils). Un événement masqué ✕ disparaît seulement du widget, pour ce jour-là : il reste dans Thêta. Les flèches ‹ › du widget passent aux jours suivants ; toucher le titre ouvre Thêta sur le jour affiché.</div>'+
       '<div id="wgRegs"><div class="small muted" style="margin-top:8px">Chargement…</div></div></div>';
   }
   function majWidgetsReg(){

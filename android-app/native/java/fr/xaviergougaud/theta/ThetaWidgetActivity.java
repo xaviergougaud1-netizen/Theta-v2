@@ -4,22 +4,30 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.Toast;
 
 /** Activité invisible : un toucher sur le widget ouvre Thêta avec l'adresse
  *  fr.xaviergougaud.theta://widget/<go>?… (lue par natif.js, événement appUrlOpen).
  *  go = open (k=tache|rappel|evt, id, day), ajouter, dicter, reglages (id du widget) ;
- *  go = fait : n'ouvre pas Thêta, ajoute l'action à la file (ThetaWidgetProvider.cocher). */
+ *  go = fait / masquer / annuler : n'ouvrent pas Thêta (deux touchers, puis « Annuler » : voir ThetaWidgetProvider). */
 public class ThetaWidgetActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Intent in = getIntent();
         String go = in == null ? null : in.getStringExtra("go");
-        if ("fait".equals(go)) {
-            // ✓ depuis le widget : noté dans la file, ligne retirée du widget ; Thêta l'enregistre à sa prochaine ouverture
-            String k = in.getStringExtra("k"), id = in.getStringExtra("id"), day = in.getStringExtra("day");
-            if (k != null && id != null && ThetaWidgetProvider.cocher(this, k, id, day)) Toast.makeText(getApplicationContext(), "✓ Fait", Toast.LENGTH_SHORT).show();
+        if ("fait".equals(go) || "masquer".equals(go)) {
+            // ✓ / ✕ : 1er toucher « Sûr ? » (4 s), 2e toucher : la ligne disparaît, « Annuler » 6 s ;
+            // les ✓ sont enregistrés par Thêta à sa prochaine ouverture
+            String k = in.getStringExtra("k"), id = in.getStringExtra("id"), day = in.getStringExtra("day"), t = in.getStringExtra("t");
+            if (k != null && id != null) {
+                if (ThetaWidgetProvider.armee(this, ThetaWidgetProvider.cle(k, id, day))) ThetaWidgetProvider.confirmer(this, k, id, day, t);
+                else ThetaWidgetProvider.armer(this, k, id, day);
+            }
+            finish();
+            return;
+        }
+        if ("annuler".equals(go)) {
+            ThetaWidgetProvider.annuler(this);
             finish();
             return;
         }
