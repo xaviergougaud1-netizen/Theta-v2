@@ -202,6 +202,12 @@
 
   /* ---------- Étape 5 : raccourcis de l'icône (appui long) ---------- */
   var SC=P.AppShortcuts;
+  /* Prochain créneau libre aujourd'hui : quart d'heure suivant, décalé après les événements qui se chevauchent. */
+  function prochainCreneau(){
+    var d=today(), n=new Date(), s=Math.ceil((n.getHours()*60+n.getMinutes())/15)*15, dur=evDur(), L=eventsOn(d).filter(function(e){ return e.start&&e.date===d }).map(function(e){ var a=toMin(e.start); return [a,e.end&&e.end>e.start?toMin(e.end):a+dur] });
+    for(var i=0;i<30;i++){ var c=L.find(function(x){ return s<x[1]&&s+dur>x[0] }); if(!c) break; s=Math.ceil(c[1]/15)*15 }
+    return fromMin(Math.max(0,Math.min(1425,s)));
+  }
   function raccourci(e){
     var id=e&&e.shortcutId, essai=0;
     (function go(){
@@ -212,6 +218,7 @@
         if(id==='dicter'){ if(!recOn) A.mic(null,{dataset:{}}); }
         else if(id==='tache') A.newTask();
         else if(id==='ajouter') A.quickAdd();
+        else if(id==='evenement'){ jourOff=0; render(); eventSheet(null,{date:today(),start:prochainCreneau()}); }
       }catch(er){}
     })();
   }
@@ -220,7 +227,8 @@
     SC.set({shortcuts:[
       {id:'dicter',title:'Dicter',description:'Dicter une note',androidIcon:'ic_sc_dicter'},
       {id:'tache',title:'Nouvelle tâche',description:'Ajouter une tâche',androidIcon:'ic_sc_tache'},
-      {id:'ajouter',title:'Ajouter…',description:'Tâche, événement, rappel, note',androidIcon:'ic_sc_ajouter'}
+      {id:'ajouter',title:'Ajouter…',description:'Tâche, événement, rappel, note',androidIcon:'ic_sc_ajouter'},
+      {id:'evenement',title:'Nouvel événement',description:'Au prochain créneau libre',androidIcon:'ic_sc_ajouter'}
     ]}).catch(function(){});
   }
 
@@ -270,9 +278,9 @@
     },400);
   }
   function ouvrirWidget(url){
-    var m=/^fr\.xaviergougaud\.theta:\/\/widget\/(open|ajouter|dicter|reglages)\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
+    var m=/^fr\.xaviergougaud\.theta:\/\/widget\/(open|ajouter|dicter|evenement|reglages)\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
     var cible=m[1];
-    if(cible==='ajouter'||cible==='dicter'){ raccourci({shortcutId:cible}); return true; }
+    if(cible==='ajouter'||cible==='dicter'||cible==='evenement'){ raccourci({shortcutId:cible}); return true; }
     var q={}; String(m[2]||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); q[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')) });
     var essai=0;
     (function go(){

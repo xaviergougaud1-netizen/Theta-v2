@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.57.0
+**Appli Android : « Nouvel événement » au prochain créneau libre.** Appui long sur l'icône de Thêta › « Nouvel événement » : la fiche s'ouvre aujourd'hui, au prochain quart d'heure libre (après les événements qui se chevauchent), avec la durée par défaut. Le lien interne `widget/evenement` fait la même chose, prêt pour un futur bouton de widget.
+
 ## Nouveautés v3.56.0
 **Agenda : zoom, glisser en semaine, durées habituelles.** Pince la grille horaire à deux doigts (Jour ou Semaine) pour zoomer ou dézoomer (50 à 300 %), centré entre tes doigts ; réglage aussi dans Réglages › « Zoom de l'agenda ». Dans la vue Semaine, tire (doigt : appui long d'abord) sur une colonne pour créer un événement, comme en vue Jour. Quand tu tapes le titre d'un nouvel événement déjà créé au moins 2 fois, la fin reprend la durée la plus fréquente (« ⏱ Durée habituelle ») tant que tu n'as pas réglé la fin toi-même.
 
