@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.58.0
+**Widget : bouton 📅 « Nouvel événement ».** Dans l'en-tête du widget, à côté de ＋ et 🎙️ : ouvre Thêta sur la fiche « Nouvel événement » au prochain créneau libre d'aujourd'hui. Il se retire widget par widget dans Réglages › 🧩 Widgets (« 📅 Bouton Nouvel événement »).
+
 ## Nouveautés v3.57.0
 **Appli Android : « Nouvel événement » au prochain créneau libre.** Appui long sur l'icône de Thêta › « Nouvel événement » : la fiche s'ouvre aujourd'hui, au prochain quart d'heure libre (après les événements qui se chevauchent), avec la durée par défaut. Le lien interne `widget/evenement` fait la même chose, prêt pour un futur bouton de widget.
 

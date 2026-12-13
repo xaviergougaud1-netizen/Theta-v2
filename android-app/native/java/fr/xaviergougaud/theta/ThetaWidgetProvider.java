@@ -260,6 +260,7 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
             rv.setTextColor(R.id.tw_cfg, c.discret());
             rv.setViewVisibility(R.id.tw_plus, c.plus ? View.VISIBLE : View.GONE);
             rv.setViewVisibility(R.id.tw_mic, c.micro ? View.VISIBLE : View.GONE);
+            rv.setViewVisibility(R.id.tw_evt, c.evt ? View.VISIBLE : View.GONE);
             // flèches : ◀ seulement après aujourd'hui, ▶ tant que Thêta a envoyé le jour suivant
             rv.setTextColor(R.id.tw_prev, c.texte());
             rv.setTextColor(R.id.tw_next, c.texte());
@@ -288,6 +289,7 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
             rv.setOnClickPendingIntent(R.id.tw_empty, pi);
             rv.setOnClickPendingIntent(R.id.tw_plus, bouton(ctx, id, 3, "ajouter", null));
             rv.setOnClickPendingIntent(R.id.tw_mic, bouton(ctx, id, 4, "dicter", null));
+            rv.setOnClickPendingIntent(R.id.tw_evt, bouton(ctx, id, 9, "evenement", null));
             rv.setOnClickPendingIntent(R.id.tw_cfg, bouton(ctx, id, 5, "reglages", null));
 
             mgr.updateAppWidget(id, rv);

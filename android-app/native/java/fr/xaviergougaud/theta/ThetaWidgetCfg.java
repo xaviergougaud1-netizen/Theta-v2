@@ -15,7 +15,7 @@ public class ThetaWidgetCfg {
     List<String> parts = new ArrayList<>(TOUTES);
     String titre = "";
     String fond = "sombre";
-    boolean plus = true, micro = true, chk = true;
+    boolean plus = true, micro = true, chk = true, evt = true;
 
     static ThetaWidgetCfg depuis(JSONObject o) {
         ThetaWidgetCfg c = new ThetaWidgetCfg();
@@ -33,6 +33,7 @@ public class ThetaWidgetCfg {
         c.fond = "clair".equals(f) || "transparent".equals(f) ? f : "sombre";
         c.plus = o.optBoolean("plus", true);
         c.micro = o.optBoolean("micro", true);
+        c.evt = o.optBoolean("evt", true);
         c.chk = o.optBoolean("chk", true);
         return c;
     }

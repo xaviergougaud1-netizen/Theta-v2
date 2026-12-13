@@ -305,7 +305,7 @@
     WORD.forEach(function(k){ if(o.indexOf(k)<0) o.push(k) });
     var p=Array.isArray(c.parts)?o.filter(function(k){return c.parts.indexOf(k)>=0}):o.slice(); if(!p.length) p=o.slice();
     return {ordre:o, parts:p, titre:String(c.titre||'').trim().slice(0,40), fond:['clair','transparent'].indexOf(c.fond)>=0?c.fond:'sombre',
-      chk:c.chk!==false, plus:c.plus!==false, micro:c.micro!==false};
+      chk:c.chk!==false, plus:c.plus!==false, micro:c.micro!==false, evt:c.evt!==false};
   }
   function wCfg(id){ var s=S.settings; return id==='defaut'?wNorm(s.widgetDefaut):wNorm((s.widgets||{})[id]||s.widgetDefaut); }
   function envoyerConfigs(){
@@ -337,7 +337,7 @@
     return '<div style="padding:10px;border-radius:14px;margin:8px 0;background:'+(tr?'linear-gradient(135deg,#4b6cb7,#182848)':'transparent')+'">'+
       '<div class="wg-apercu" style="background:'+bg+';border-radius:16px;padding:10px 12px;'+(cl?'border:1px solid rgba(10,20,40,.14)':'')+'">'+
       '<div style="display:flex;align-items:center;gap:8px;color:'+fg+';font-weight:700;font-size:14px"><span style="color:#2dd4bf">Θ</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc((c.titre||'Aujourd\'hui')+' · '+dt)+'</span>'+
-      (c.plus?'<span>＋</span>':'')+(c.micro?'<span>🎙️</span>':'')+'<span style="color:'+mu+'">⚙</span></div>'+
+      (c.plus?'<span>＋</span>':'')+(c.evt?'<span>📅</span>':'')+(c.micro?'<span>🎙️</span>':'')+'<span style="color:'+mu+'">⚙</span></div>'+
       (h||'<div style="text-align:center;color:'+mu+';font-size:13px;padding:14px 0">Rien de prévu aujourd\'hui 🎉</div>')+'</div></div>';
   }
   function wBloc(id,nom){
@@ -354,7 +354,7 @@
       wApercu(c)+'<div class="small muted" style="margin-top:4px">Parties affichées (au moins une), dans cet ordre :</div>'+parts+
       '<label class="fld"><span>Titre</span><input type="text" data-c="wgSet" data-id="'+id+'" data-f="titre" maxlength="40" placeholder="Aujourd\'hui" value="'+esc(c.titre)+'"></label>'+
       '<label class="fld"><span>Fond</span><select data-c="wgSet" data-id="'+id+'" data-f="fond">'+[['sombre','Sombre'],['clair','Clair'],['transparent','Transparent']].map(function(o){return '<option value="'+o[0]+'" '+(c.fond===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
-      sw('chk','✓ Cocher · ✕ masquer depuis le widget<div class="small muted">Deux touchers (« Sûr ? »), puis « Annuler » pendant quelques secondes</div>')+sw('plus','＋ Bouton Ajouter')+sw('micro','🎙️ Bouton Dicter')+
+      sw('chk','✓ Cocher · ✕ masquer depuis le widget<div class="small muted">Deux touchers (« Sûr ? »), puis « Annuler » pendant quelques secondes</div>')+sw('plus','＋ Bouton Ajouter')+sw('evt','📅 Bouton Nouvel événement')+sw('micro','🎙️ Bouton Dicter')+
       (propre?'<button type="button" class="btn sm ghost" data-a="wgReset" data-id="'+id+'" style="margin-top:6px">Revenir au réglage par défaut</button>':'')+'</div>';
   }
   function widgetRegHtml(){
