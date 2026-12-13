@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.59.0
+**Widget : grille horaire.** Dans Réglages › 🧩 Widgets, « Affichage : Grille horaire » (par widget). Le widget montre une ligne par créneau (30 min ou 1 h) entre ton début et ta fin de journée : les événements, tâches avec heure et rappels en blocs colorés (titre à l'heure de début, bande qui se prolonge ensuite, « +1 » si deux se chevauchent), les événements sans heure sur une ligne « Journée ». **Toucher un créneau libre (＋)** ouvre Thêta sur « Nouvel événement » à ce jour et cette heure ; toucher un bloc ouvre Thêta sur l'élément. La grille s'ouvre sur l'heure actuelle (aujourd'hui) et suit les flèches ‹ › du widget. Les ✓/✕ ne sont pas dans la grille (reste en affichage Liste). Code : `ThetaWidgetGrille.java` (logique pure, testée hors Android).
+
 ## Nouveautés v3.58.0
 **Widget : bouton 📅 « Nouvel événement ».** Dans l'en-tête du widget, à côté de ＋ et 🎙️ : ouvre Thêta sur la fiche « Nouvel événement » au prochain créneau libre d'aujourd'hui. Il se retire widget par widget dans Réglages › 🧩 Widgets (« 📅 Bouton Nouvel événement »).
 

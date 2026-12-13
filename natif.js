@@ -253,17 +253,17 @@
       eventsAll(d).filter(function(e){return !evIsHidden(e)})
         .forEach(function(e){ var h=e.start&&e.date===d?e.start:''; j.evts.push(ligne('evt',e.id,evTitle(e),h,h?e.end||'':'')) });
       S.tasks.filter(function(x){return !x.done&&(x.date===d||dueOn(x,d))}).sort(byScore)
-        .forEach(function(x){ j.taches.push(ligne('tache',x.id,x.title,x.time||'')) });
+        .forEach(function(x){ j.taches.push(ligne('tache',x.id,x.title,x.time||'',x.time?fromMin(Math.min(toMin(x.time)+(+x.duration||30),1439)):'')) });
       ['retard','rappels','evts','taches'].forEach(function(k){ if(j[k].length>WMAX) j[k]=j[k].slice(0,WMAX) });
       days[d]=j;
     }
-    return {v:1, gen:now.toISOString(), day:t0, hm:hhmm(now), days:days};
+    return {v:1, gen:now.toISOString(), day:t0, hm:hhmm(now), grille:{d:S.settings.dayStart||'08:00', f:S.settings.dayEnd||'20:00'}, days:days};
   }
   /* Envoi au widget : seulement si le contenu a changé (ou, avec force, s'il date de plus de 15 min). */
   function envoyerWidget(force){
     if(!WG||typeof S==='undefined'||typeof remindersOn!=='function') return Promise.resolve(false);
     try{
-      var dt=widgetData(), sig=JSON.stringify(dt.days);
+      var dt=widgetData(), sig=JSON.stringify([dt.days,dt.grille]);
       if(sig===wLast&&!(force&&Date.now()-wAt>15*60e3)) return Promise.resolve(false);
       wLast=sig; wAt=Date.now();
       return WG.setData({json:JSON.stringify(dt)}).then(function(){return true},function(){ wLast=''; return false });
@@ -280,8 +280,15 @@
   function ouvrirWidget(url){
     var m=/^fr\.xaviergougaud\.theta:\/\/widget\/(open|ajouter|dicter|evenement|reglages)\/?(\?.*)?$/.exec(String(url||'')); if(!m) return false;
     var cible=m[1];
-    if(cible==='ajouter'||cible==='dicter'||cible==='evenement'){ raccourci({shortcutId:cible}); return true; }
     var q={}; String(m[2]||'').replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); q[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=decodeURIComponent((i<0?'':kv.slice(i+1)).replace(/\+/g,' ')) });
+    if(cible==='evenement'&&/^\d{4}-\d\d-\d\d$/.test(q.day||'')&&/^\d\d:\d\d$/.test(q.start||'')){ /* toucher un créneau libre de la grille : fiche à ce jour et cette heure */
+      var essai2=0; (function go2(){
+        if(typeof A==='undefined'||typeof render!=='function'||typeof eventSheet!=='function'){ if(essai2++<40) return setTimeout(go2,250); return; }
+        try{ if(typeof closeSheet==='function') closeSheet(); view='jour'; sub=null; jourOff=Math.max(0,Math.min(6,Math.round((parseD(q.day)-parseD(today()))/864e5))); render(); eventSheet(null,{date:q.day,start:q.start}); }catch(er){}
+      })();
+      return true;
+    }
+    if(cible==='ajouter'||cible==='dicter'||cible==='evenement'){ raccourci({shortcutId:cible}); return true; }
     var essai=0;
     (function go(){
       if(typeof A==='undefined'||typeof render!=='function'){ if(essai++<40) return setTimeout(go,250); return; }
@@ -305,7 +312,7 @@
     WORD.forEach(function(k){ if(o.indexOf(k)<0) o.push(k) });
     var p=Array.isArray(c.parts)?o.filter(function(k){return c.parts.indexOf(k)>=0}):o.slice(); if(!p.length) p=o.slice();
     return {ordre:o, parts:p, titre:String(c.titre||'').trim().slice(0,40), fond:['clair','transparent'].indexOf(c.fond)>=0?c.fond:'sombre',
-      chk:c.chk!==false, plus:c.plus!==false, micro:c.micro!==false, evt:c.evt!==false};
+      chk:c.chk!==false, plus:c.plus!==false, micro:c.micro!==false, evt:c.evt!==false, vue:c.vue==='grille'?'grille':'liste', pas:+c.pas===60?60:30};
   }
   function wCfg(id){ var s=S.settings; return id==='defaut'?wNorm(s.widgetDefaut):wNorm((s.widgets||{})[id]||s.widgetDefaut); }
   function envoyerConfigs(){
@@ -354,7 +361,7 @@
       wApercu(c)+'<div class="small muted" style="margin-top:4px">Parties affichées (au moins une), dans cet ordre :</div>'+parts+
       '<label class="fld"><span>Titre</span><input type="text" data-c="wgSet" data-id="'+id+'" data-f="titre" maxlength="40" placeholder="Aujourd\'hui" value="'+esc(c.titre)+'"></label>'+
       '<label class="fld"><span>Fond</span><select data-c="wgSet" data-id="'+id+'" data-f="fond">'+[['sombre','Sombre'],['clair','Clair'],['transparent','Transparent']].map(function(o){return '<option value="'+o[0]+'" '+(c.fond===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
-      sw('chk','✓ Cocher · ✕ masquer depuis le widget<div class="small muted">Deux touchers (« Sûr ? »), puis « Annuler » pendant quelques secondes</div>')+sw('plus','＋ Bouton Ajouter')+sw('evt','📅 Bouton Nouvel événement')+sw('micro','🎙️ Bouton Dicter')+
+      '<label class="fld"><span>Affichage</span><select data-c="wgSet" data-id="'+id+'" data-f="vue">'+[['liste','Liste'],['grille','Grille horaire (toucher un créneau libre = nouvel événement)']].map(function(o){return '<option value="'+o[0]+'" '+(c.vue===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+(c.vue==='grille'?'<label class="fld"><span>Une case =</span><select data-c="wgSet" data-id="'+id+'" data-f="pas">'+[[30,'30 minutes'],[60,'1 heure']].map(function(o){return '<option value="'+o[0]+'" '+(c.pas===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><div class="small muted">Choisis les parties à montrer (événements, tâches avec heure, rappels) plus haut.</div>':'')+sw('chk','✓ Cocher · ✕ masquer depuis le widget<div class="small muted">Deux touchers (« Sûr ? »), puis « Annuler » pendant quelques secondes</div>')+sw('plus','＋ Bouton Ajouter')+sw('evt','📅 Bouton Nouvel événement')+sw('micro','🎙️ Bouton Dicter')+
       (propre?'<button type="button" class="btn sm ghost" data-a="wgReset" data-id="'+id+'" style="margin-top:6px">Revenir au réglage par défaut</button>':'')+'</div>';
   }
   function widgetRegHtml(){

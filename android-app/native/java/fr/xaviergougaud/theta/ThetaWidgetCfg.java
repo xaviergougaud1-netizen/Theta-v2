@@ -16,6 +16,8 @@ public class ThetaWidgetCfg {
     String titre = "";
     String fond = "sombre";
     boolean plus = true, micro = true, chk = true, evt = true;
+    boolean grille = false;
+    int pas = 30;
 
     static ThetaWidgetCfg depuis(JSONObject o) {
         ThetaWidgetCfg c = new ThetaWidgetCfg();
@@ -34,6 +36,8 @@ public class ThetaWidgetCfg {
         c.plus = o.optBoolean("plus", true);
         c.micro = o.optBoolean("micro", true);
         c.evt = o.optBoolean("evt", true);
+        c.grille = "grille".equals(o.optString("vue", "liste"));
+        c.pas = o.optInt("pas", 30) == 60 ? 60 : 30;
         c.chk = o.optBoolean("chk", true);
         return c;
     }

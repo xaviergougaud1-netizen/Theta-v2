@@ -34,7 +34,7 @@ public class ThetaWidgetActivity extends Activity {
         if (!"ajouter".equals(go) && !"dicter".equals(go) && !"evenement".equals(go) && !"reglages".equals(go)) go = "open";
         Uri.Builder u = new Uri.Builder().scheme("fr.xaviergougaud.theta").authority("widget").path("/" + go);
         if (in != null) {
-            for (String c : new String[]{"k", "id", "day"}) {
+            for (String c : new String[]{"k", "id", "day", "start"}) {
                 String v = in.getStringExtra(c);
                 if (v != null && v.length() > 0) u.appendQueryParameter(c, v);
             }

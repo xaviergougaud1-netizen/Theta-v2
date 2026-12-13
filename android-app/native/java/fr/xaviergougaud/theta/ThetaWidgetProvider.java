@@ -279,6 +279,11 @@ public class ThetaWidgetProvider extends AppWidgetProvider {
             svc.setData(Uri.parse("theta-widget://liste/" + id + "/" + j));
             rv.setRemoteAdapter(R.id.tw_list, svc);
             rv.setEmptyView(R.id.tw_list, R.id.tw_empty);
+            if (c.grille) { // grille : on montre d'abord l'heure actuelle (aujourd'hui seulement)
+                java.util.Calendar n = java.util.Calendar.getInstance();
+                int maint = j.equals(jour()) ? n.get(java.util.Calendar.HOUR_OF_DAY) * 60 + n.get(java.util.Calendar.MINUTE) : -1;
+                if (maint >= 0) rv.setScrollPosition(R.id.tw_list, ThetaWidgetGrille.versMaintenant(ThetaWidgetGrille.construire(donnees(ctx), j, c.parts, c.pas, retires(ctx), maint)));
+            }
 
             // modèle SANS extras : à la fusion, Android garde ceux du modèle et ignorerait le « go » de la ligne touchée
             Intent ligne = new Intent(ctx, ThetaWidgetActivity.class);

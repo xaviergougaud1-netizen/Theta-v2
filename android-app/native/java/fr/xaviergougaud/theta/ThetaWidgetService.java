@@ -21,6 +21,7 @@ public class ThetaWidgetService extends RemoteViewsService {
 
     static class Ligne {
         boolean sec; String texte, h, k, id, jour; int couleur;
+        ThetaWidgetGrille.Case cs; // non nul : ligne de la grille horaire
     }
 
     static final String[][] PARTIES = {
@@ -94,6 +95,17 @@ public class ThetaWidgetService extends RemoteViewsService {
         public void onDataSetChanged() {
             cfg = ThetaWidgetCfg.de(ctx, wid);
             jourW = ThetaWidgetProvider.jourAffiche(ctx, wid);
+            if (cfg.grille) {
+                lignes = new ArrayList<>();
+                java.util.Calendar n = java.util.Calendar.getInstance();
+                int maint = jourW.equals(ThetaWidgetProvider.jour()) ? n.get(java.util.Calendar.HOUR_OF_DAY) * 60 + n.get(java.util.Calendar.MINUTE) : -1;
+                for (ThetaWidgetGrille.Case c : ThetaWidgetGrille.construire(ThetaWidgetProvider.donnees(ctx), jourW, cfg.parts, cfg.pas, ThetaWidgetProvider.retires(ctx), maint)) {
+                    Ligne l = new Ligne();
+                    l.cs = c; l.jour = jourW;
+                    lignes.add(l);
+                }
+                return;
+            }
             lignes = construire(ThetaWidgetProvider.donnees(ctx), jourW, cfg.parts, ThetaWidgetProvider.retires(ctx));
         }
 
@@ -103,6 +115,7 @@ public class ThetaWidgetService extends RemoteViewsService {
         public RemoteViews getViewAt(int pos) {
             if (pos < 0 || pos >= lignes.size()) return null;
             Ligne l = lignes.get(pos);
+            if (l.cs != null) return vueCase(l);
             if (l.sec) {
                 RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.theta_widget_sec);
                 rv.setTextViewText(R.id.tw_sec, l.texte);
@@ -143,8 +156,33 @@ public class ThetaWidgetService extends RemoteViewsService {
             return rv;
         }
 
+        /** Une ligne de la grille : heure à gauche, case colorée (bloc) ou case libre (toucher = nouvel événement à cette heure). */
+        RemoteViews vueCase(Ligne l) {
+            ThetaWidgetGrille.Case c = l.cs;
+            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.theta_widget_slot);
+            rv.setTextViewText(R.id.tw_sh, c.h);
+            rv.setTextColor(R.id.tw_sh, c.maint ? 0xFF2DD4BF : cfg.discret());
+            rv.setTextViewText(R.id.tw_sb, c.libre ? "＋" : c.texte);
+            Intent fill = new Intent();
+            if (c.libre) {
+                rv.setTextColor(R.id.tw_sb, cfg.discret());
+                rv.setInt(R.id.tw_sb, "setBackgroundColor", cfg.clair() ? 0x14000000 : 0x14FFFFFF);
+                fill.putExtra("go", "evenement");
+                fill.putExtra("day", l.jour);
+                fill.putExtra("start", c.start);
+            } else {
+                rv.setTextColor(R.id.tw_sb, cfg.texte());
+                rv.setInt(R.id.tw_sb, "setBackgroundColor", (c.suite ? 0x44000000 : 0x66000000) | (c.couleur & 0x00FFFFFF));
+                fill.putExtra("go", "open");
+                if (!c.journee) { fill.putExtra("k", c.k); fill.putExtra("id", c.id); }
+                fill.putExtra("day", l.jour);
+            }
+            rv.setOnClickFillInIntent(R.id.tw_slot, fill);
+            return rv;
+        }
+
         @Override public RemoteViews getLoadingView() { return null; }
-        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getViewTypeCount() { return 3; }
         @Override public long getItemId(int pos) { return pos; }
         @Override public boolean hasStableIds() { return false; }
     }
