@@ -503,7 +503,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.59.0';
+const VERSION='3.60.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -2584,9 +2584,8 @@ function rsEnd(){
   const el=RS.el; if(!el) return; RS.el=null; el.classList.remove('rs-on'); TD.until=performance.now()+450;
   if(!RS.moved||RS.nd===RS.dur){ render(); return }
   const id=el.dataset.id;
-  if(el.dataset.drag==='ev'){ const ev=S.events.find(x=>x.id===id); if(!ev||ev.readonly){render();return} ev.end=fromMin(Math.min(RS.s+RS.nd,1439)); if(ev.endDate&&ev.endDate>ev.date) ev.endDate=null; markPending(ev,'event'); }
-  else { const x=S.tasks.find(t=>t.id===id); if(!x){render();return} x.duration=RS.nd; markPending(x,'task'); }
-  save(); render(); toast('⏱ Durée : '+fmtDur(RS.nd));
+  if(el.dataset.drag==='ev'){ const ev=S.events.find(x=>x.id===id); if(!ev||ev.readonly){render();return} const av={end:ev.end,endDate:ev.endDate}; ev.end=fromMin(Math.min(RS.s+RS.nd,1439)); if(ev.endDate&&ev.endDate>ev.date) ev.endDate=null; markPending(ev,'event'); save(); render(); toast('⏱ Durée : '+fmtDur(RS.nd),'Annuler',()=>{Object.assign(ev,av);markPending(ev,'event');save();render()}); return; }
+  else { const x=S.tasks.find(t=>t.id===id); if(!x){render();return} const av=x.duration; x.duration=RS.nd; markPending(x,'task'); save(); render(); toast('⏱ Durée : '+fmtDur(RS.nd),'Annuler',()=>{x.duration=av;markPending(x,'task');save();render()}); }
 }
 document.addEventListener('pointerup',e=>{ if(RS.el){ e.stopPropagation(); rsEnd(); } },true);
 document.addEventListener('pointercancel',()=>{ if(RS.el){ RS.el.classList.remove('rs-on'); RS.el=null; render(); } },true);
@@ -2604,15 +2603,18 @@ function tdApply(el,e){
   if(kind==='ev'){
     const ev=S.events.find(x=>x.id===id); if(!ev) return;
     if(ev.readonly){ toast('🔒 Agenda en lecture seule'); return }
+    const av={date:ev.date,endDate:ev.endDate,start:ev.start,end:ev.end};
     ev.date=d1; if(ev.endDate) ev.endDate=addDays(ev.endDate,dayDiff);
     if(s1!==null){ ev.start=fromMin(s1); ev.end=fromMin(Math.min(s1+dur,1439)); }
     markPending(ev,'event');
+    save(); render(); toast('↔️ Déplacé','Annuler',()=>{Object.assign(ev,av);markPending(ev,'event');save();render()}); return;
   } else {
     const x=S.tasks.find(t=>t.id===id); if(!x) return;
+    const av={date:x.date,time:x.time};
     x.date=d1; if(s1!==null) x.time=fromMin(s1);
     markPending(x,'task');
+    save(); render(); toast('↔️ Déplacé','Annuler',()=>{Object.assign(x,av);markPending(x,'task');save();render()}); return;
   }
-  save(); render(); toast('↔️ Déplacé');
 }
 function sortable(container,sel,onEnd){
   if(!container) return;
