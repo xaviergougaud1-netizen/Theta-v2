@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.54.0
+**Agenda : l'heure suit ton doigt, la durée ne bouge plus toute seule.** Toucher un créneau libre de l'agenda Jour ouvre « Nouvel événement » à l'heure touchée (au quart d'heure), et non plus au début du créneau libre. Un nouvel événement dure **30 min** par défaut (réglable : Réglages › Organisation de la journée › « Durée par défaut d'un événement »), partout (agenda, saisie rapide, synchro Google). Poignée de durée : un simple toucher ne change plus rien (il faut tirer d'au moins 12 px), et elle n'apparaît que sur les créneaux assez hauts.
+
 ## Nouveautés v3.53.0
 **Widget : jours suivants, masquer, annuler.** Deux flèches ‹ › dans l'en-tête du widget passent aux jours suivants (jusqu'à 6 jours à l'avance ; le widget revient sur aujourd'hui le lendemain) ; toucher le titre ouvre Thêta sur le jour affiché. Chaque ligne a maintenant un bouton : ✓ pour une tâche ou un rappel, ✕ pour un événement. **Deux touchers pour éviter les fausses manœuvres** : le premier affiche « Sûr ? » pendant 4 secondes, le second fait disparaître la ligne. Une barre « ↩ Annuler » reste ensuite 6 secondes en bas du widget. Un événement masqué ✕ disparaît seulement du widget, pour ce jour-là : il reste dans Thêta. Les ✓ sont toujours enregistrés par Thêta à sa prochaine ouverture. Les boutons se retirent par widget (Réglages › 🧩 Widgets).
 

@@ -501,7 +501,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.53.0';
+const VERSION='3.54.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -527,6 +527,7 @@ function fmtDate(s){ if(!s) return ''; const t=today();
   if(diff>1&&diff<7) return cap(JOURS[d.getDay()]);
   return cap(JOURS[d.getDay()].slice(0,3))+'. '+d.getDate()+' '+MOIS_A[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''); }
 const fmtLong=s=>{const d=parseD(s);return cap(JOURS[d.getDay()])+' '+d.getDate()+' '+MOIS_A[d.getMonth()]};
+const evDur=()=>+S.settings.eventDuration||30; /* durée par défaut d'un événement (Réglages) */
 const fmtDur=m=>{m=+m;return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):'')};
 const byTime=(a,b)=>(a.time||a.start||'99').localeCompare(b.time||b.start||'99');
 const plural=(n,s,p)=>n+' '+(n>1?(p||s+'s'):s);
@@ -602,7 +603,7 @@ function defaults(){
   const tr=f('Travail',null,0,'💼');
   return {tasks:[],events:[],items:[],notes:[],reminders:[],habits:[],ideas:[],loans:[],syncDeletes:[],draft:'',
     folders:[tr,f('Conseil des maîtres',tr.id,3,'🧑‍🏫'),f('Conseil du vendredi',tr.id,5,'🗓️'),f("Conseil d'école",tr.id,1,'🏫'),f('Conseil de cycle',tr.id,4,'🔄'),f('Achat pour la classe',tr.id,6,'🛒'),f('Travaux',null,2,'🔨')],
-    settings:{navPos:'bottom',theme:'dark',accent:'nuit',folderSize:112,tabOrder:['jour','taches','todo','agenda','notes'],dayStart:'08:00',dayEnd:'20:00',defaultDuration:30,
+    settings:{navPos:'bottom',theme:'dark',accent:'nuit',folderSize:112,tabOrder:['jour','taches','todo','agenda','notes'],dayStart:'08:00',dayEnd:'20:00',defaultDuration:30,eventDuration:30,
       classDays:[1,2,4],classStart:'09:00',classEnd:'16:45',lunchFree:true,lunchStart:'12:15',lunchEnd:'13:00',directionDays:[5],dechargeKw:'décharge',
       clientId:'',calendars:[],targetCal:'primary',pushTasks:true,autoSync:true,driveSync:true,lastSync:null,notif:false,lastBackup:null,bg:'shape',bgShape:'montagnes',bgColor:'auto',bgBright:100,bgVeil:45,bgBlur:0,bgVer:0,font:'system',homeAdd:false,homePhoto:false,homeKeyboard:false,plusMode:'list',palette:'theta',tabIcons:{},navLift:4,mapsKey:'',zone:'',pushReminders:true,driveBackup:true,driveFileId:null,lastDriveBackup:null,syncEvery:2}};
 }
@@ -932,7 +933,7 @@ function nextRecur(d,r){
 function freeSlots(d,start,endD){
   const st=S.settings; endD=endD??toMin(st.dayEnd||'20:00');
   if(start==null){start=toMin(st.dayStart||'08:00'); if(d===today()){const n=new Date();start=Math.max(start,Math.ceil((n.getHours()*60+n.getMinutes())/15)*15)}}
-  const busy=[...eventsAll(d).filter(e=>e.start&&e.date===d&&!evIsInfo(e)).map(e=>[toMin(e.start),e.end&&e.end>e.start?toMin(e.end):toMin(e.start)+60]),
+  const busy=[...eventsAll(d).filter(e=>e.start&&e.date===d&&!evIsInfo(e)).map(e=>[toMin(e.start),e.end&&e.end>e.start?toMin(e.end):toMin(e.start)+evDur()]),
     ...S.tasks.filter(x=>x.date===d&&x.time&&!x.done).map(x=>[toMin(x.time),toMin(x.time)+(+x.duration||30)]),
     ...classB(d,'c').map(b=>[b.s,b.e])].sort((a,b)=>a[0]-b[0]);
   const free=[]; let cur=start;
@@ -1060,7 +1061,7 @@ function miniStrip(T){
 function dayTimeline(t,isToday,sug){
   const evs=eventsOn(t), allDay=evs.filter(e=>!e.start||e.date!==t), timed=evs.filter(e=>e.start&&e.date===t);
   const tks=S.tasks.filter(x=>x.date===t&&x.time&&!x.done);
-  const B=[...timed.map(e=>{const s0=toMin(e.start);const en=e.end&&e.end>e.start?toMin(e.end):(e.endDate&&e.endDate>t?1440:s0+60);return{s:s0,e:Math.max(en,s0+15),k:'ev',o:e}}),
+  const B=[...timed.map(e=>{const s0=toMin(e.start);const en=e.end&&e.end>e.start?toMin(e.end):(e.endDate&&e.endDate>t?1440:s0+evDur());return{s:s0,e:Math.max(en,s0+15),k:'ev',o:e}}),
            ...tks.map(x=>{const s0=toMin(x.time);return{s:s0,e:s0+Math.max(15,+x.duration||30),k:'task',o:x}}),...classB(t,'class')].sort((a,b)=>a.s-b.s||b.e-a.e);
   let H0=toMin(S.settings.dayStart||'08:00'), H1=toMin(S.settings.dayEnd||'20:00');
   B.forEach(b=>{H0=Math.min(H0,Math.floor(b.s/60)*60);H1=Math.max(H1,Math.min(1440,Math.ceil(b.e/60)*60))});
@@ -1076,13 +1077,13 @@ function dayTimeline(t,isToday,sug){
   let h='';
   for(let m=H0;m<=H1;m+=60) h+=`<div class="tl-h" style="top:${y(m)}px"><span>${m>=1440?'24':pad(m/60)}h</span></div>`;
   for(const[a,b]of fr){const inS=sug.filter(x=>x.start>=a&&x.start<b), sg=inS[0], room=Math.max(1,Math.floor(((b-a)*PX-20)/24)), burst=inS.find(x=>x.burst), singles=inS.filter(x=>!x.burst).slice(0,Math.max(1,room-(burst?1:0)));
-    h+=`<div class="tl-free" data-a="slotNew" data-d="${t}" data-v="${fromMin(a)}" style="top:${y(a)+1}px;height:${(b-a)*PX-2}px"><span class="tl-fl">Libre · ${fromMin(a)}–${fromMin(b===1440?1439:b)} · <b>${fmtDur(b-a)}</b></span>${sg&&(b-a)*PX>=44?singles.map(x=>`<button class="tl-sug" data-a="plan" data-d="${t}" data-id="${x.task.id}" data-v="${fromMin(x.start)}">💡 ${fromMin(x.start)} « ${esc(x.task.title)} »</button>`).join('')+(burst?`<button class="tl-sug burst" data-a="planBurst" data-d="${t}">⚡ ${fromMin(burst.start)} Rafale · ${plural(burst.burst,'petite tâche','petites tâches')} (${burst.burst*5} min)</button>`:''):''}</div>`}
+    h+=`<div class="tl-free" data-a="slotNew" data-d="${t}" data-v="${fromMin(a)}" data-ppm="${PX}" data-e="${b}" style="top:${y(a)+1}px;height:${(b-a)*PX-2}px"><span class="tl-fl">Libre · ${fromMin(a)}–${fromMin(b===1440?1439:b)} · <b>${fmtDur(b-a)}</b></span>${sg&&(b-a)*PX>=44?singles.map(x=>`<button class="tl-sug" data-a="plan" data-d="${t}" data-id="${x.task.id}" data-v="${fromMin(x.start)}">💡 ${fromMin(x.start)} « ${esc(x.task.title)} »</button>`).join('')+(burst?`<button class="tl-sug burst" data-a="planBurst" data-d="${t}">⚡ ${fromMin(burst.start)} Rafale · ${plural(burst.burst,'petite tâche','petites tâches')} (${burst.burst*5} min)</button>`:''):''}</div>`}
   for(const b of B){
     if(b.k==='class'){h+=`<div class="tl-ev cls" style="top:${y(b.s)}px;height:${Math.max(20,(b.e-b.s)*PX-2)}px;left:calc(44px + (100% - 48px)*${b.col}/${b.n});width:calc((100% - 48px)/${b.n} - 3px)"><b>🏫 En classe</b><small>${fromMin(b.s)}–${fromMin(b.e)}</small></div>`;continue}
     const PP=PALETTES[S.settings.palette], pc=PP?palPairs(PP)[B.indexOf(b)%palPairs(PP).length]:null;
     const c=b.k==='ev'?((S.settings.calendars.find(c=>c.id===b.o.calId)||{}).color||b.o.color||(pc?`linear-gradient(135deg,${pc[0]},${pc[1]})`:'')):'';
     const hh=Math.max(20,(b.e-b.s)*PX-2), one=hh<34;
-    h+=`<div class="tl-ev ${b.k} ${one?'one':''} ${b.k==='ev'&&evIsInfo(b.o)?'evinf':''}" data-drag="${b.k==='ev'?'ev':'task'}" data-mode="t" data-d="${t}" data-s="${b.s}" data-dur="${b.e-b.s}" data-ppm="${PX}" data-a="${b.k==='ev'?'editEvent':'editTask'}" data-id="${b.o.id}" style="top:${y(b.s)}px;height:${hh}px;left:calc(44px + (100% - 48px)*${b.col}/${b.n});width:calc((100% - 48px)/${b.n} - 3px);${b.n>2?'padding:2px 4px;font-size:10.5px;':''}${c?`background:${esc(c)};`:''}"><b>${b.k==='task'?urgDot(b.o):''}${esc(b.k==='task'?b.o.title:evTitle(b.o))}</b><small>${fromMin(b.s)}–${fromMin(Math.min(b.e,1439))}${b.k==='ev'&&b.o.place?' · 📍 '+esc(b.o.place):''}</small>${hh>=22&&!b.o.readonly?'<i class="rsz" data-rsz aria-hidden="true"></i>':''}</div>`;
+    h+=`<div class="tl-ev ${b.k} ${one?'one':''} ${b.k==='ev'&&evIsInfo(b.o)?'evinf':''}" data-drag="${b.k==='ev'?'ev':'task'}" data-mode="t" data-d="${t}" data-s="${b.s}" data-dur="${b.e-b.s}" data-ppm="${PX}" data-a="${b.k==='ev'?'editEvent':'editTask'}" data-id="${b.o.id}" style="top:${y(b.s)}px;height:${hh}px;left:calc(44px + (100% - 48px)*${b.col}/${b.n});width:calc((100% - 48px)/${b.n} - 3px);${b.n>2?'padding:2px 4px;font-size:10.5px;':''}${c?`background:${esc(c)};`:''}"><b>${b.k==='task'?urgDot(b.o):''}${esc(b.k==='task'?b.o.title:evTitle(b.o))}</b><small>${fromMin(b.s)}–${fromMin(Math.min(b.e,1439))}${b.k==='ev'&&b.o.place?' · 📍 '+esc(b.o.place):''}</small>${hh>=30&&!b.o.readonly?'<i class="rsz" data-rsz aria-hidden="true"></i>':''}</div>`;
   }
   if(isToday&&nowM>=H0&&nowM<=H1) h+=`<div class="tl-now" style="top:${y(nowM)}px"></div>`;
   return (allDay.length?`<div class="list ${holidayOn(t)?'hol':''}" style="margin-bottom:10px">${allDay.map(e=>eventRow(e,t)).join('')}</div>`:'')+`<div class="tl ${holidayOn(t)?'hol':''}" style="height:${(H1-H0)*PX+6}px">${h}</div>`;
@@ -1254,7 +1255,7 @@ function agendaWeekView(){
   const calCol=e=>(S.settings.calendars.find(c=>c.id===e.calId)||{}).color||e.color||'var(--a1)';
   const cols=days.map(d=>{
     const evs=eventsOn(d);
-    const B=[...evs.filter(e=>e.start&&e.date===d).map(e=>{const s0=toMin(e.start);const en=e.end&&e.end>e.start?toMin(e.end):s0+60;return{s:s0,e:Math.max(en,s0+15),k:'e',o:e,c:calCol(e)}}),
+    const B=[...evs.filter(e=>e.start&&e.date===d).map(e=>{const s0=toMin(e.start);const en=e.end&&e.end>e.start?toMin(e.end):s0+evDur();return{s:s0,e:Math.max(en,s0+15),k:'e',o:e,c:calCol(e)}}),
              ...S.tasks.filter(x=>x.date===d&&x.time&&!x.done).map(x=>{const s0=toMin(x.time);return{s:s0,e:s0+Math.max(15,+x.duration||30),k:'t',o:x,c:''}}),...classB(d,'c')].sort((a,b)=>a.s-b.s||b.e-a.e);
     const allday=[...evs.filter(e=>!e.start||e.date!==d).map(e=>({k:'e',o:e,c:calCol(e)})),...S.tasks.filter(x=>x.date===d&&!x.time&&!x.done).map(x=>({k:'t',o:x,c:''}))];
     return {d,B,allday};
@@ -1273,7 +1274,7 @@ function agendaWeekView(){
     const finish=()=>{const n=Math.max(1,...cluster.map(b=>b.col+1));cluster.forEach(b=>b.n=n);cluster=[];colsEnd.length=0};
     B.forEach(b=>{if(cluster.length&&b.s>=clEnd)finish();let c=colsEnd.findIndex(e=>e<=b.s);if(c<0){c=colsEnd.length;colsEnd.push(b.e)}else colsEnd[c]=b.e;b.col=c;cluster.push(b);clEnd=Math.max(clEnd,b.e)});
     if(cluster.length) finish();
-    const blocks=B.map(b=>b.k==='c'?`<div class="wk-ev cls" style="top:${(b.s-H0)*PX}px;height:${(b.e-b.s)*PX-2}px;left:calc(${b.col*100/b.n}% + 1px);width:calc(${100/b.n}% - 2px)"><b>🏫</b><small>Classe</small></div>`:`<div class="wk-ev ${b.k==='t'?'task':''} ${b.k==='e'&&evIsInfo(b.o)?'evinf':''}" data-drag="${b.k==='t'?'task':'ev'}" data-mode="t" data-d="${d}" data-s="${b.s}" data-dur="${b.e-b.s}" data-ppm="${PX}" data-a="${b.k==='e'?'editEvent':'editTask'}" data-id="${b.o.id}" style="top:${(b.s-H0)*PX}px;height:${Math.max(10,(b.e-b.s)*PX-2)}px;left:calc(${b.col*100/b.n}% + 1px);width:calc(${100/b.n}% - 2px);${b.c?'background:'+esc(b.c):''}"><b>${b.k==='t'?urgDot(b.o):''}${esc(b.k==='t'?b.o.title:evTitle(b.o))}</b><small>${fromMin(b.s)}</small>${(b.e-b.s)*PX>=24&&!b.o.readonly?'<i class="rsz" data-rsz aria-hidden="true"></i>':''}</div>`).join('');
+    const blocks=B.map(b=>b.k==='c'?`<div class="wk-ev cls" style="top:${(b.s-H0)*PX}px;height:${(b.e-b.s)*PX-2}px;left:calc(${b.col*100/b.n}% + 1px);width:calc(${100/b.n}% - 2px)"><b>🏫</b><small>Classe</small></div>`:`<div class="wk-ev ${b.k==='t'?'task':''} ${b.k==='e'&&evIsInfo(b.o)?'evinf':''}" data-drag="${b.k==='t'?'task':'ev'}" data-mode="t" data-d="${d}" data-s="${b.s}" data-dur="${b.e-b.s}" data-ppm="${PX}" data-a="${b.k==='e'?'editEvent':'editTask'}" data-id="${b.o.id}" style="top:${(b.s-H0)*PX}px;height:${Math.max(10,(b.e-b.s)*PX-2)}px;left:calc(${b.col*100/b.n}% + 1px);width:calc(${100/b.n}% - 2px);${b.c?'background:'+esc(b.c):''}"><b>${b.k==='t'?urgDot(b.o):''}${esc(b.k==='t'?b.o.title:evTitle(b.o))}</b><small>${fromMin(b.s)}</small>${(b.e-b.s)*PX>=30&&!b.o.readonly?'<i class="rsz" data-rsz aria-hidden="true"></i>':''}</div>`).join('');
     body+=`<div class="wk-col ${holidayOn(d)?'hol':''}" data-tdrop="${d}" data-a="wkSlot" data-d="${d}" data-h0="${H0}" data-ppm="${PX}" style="height:${H}px">${hrs.map(m=>`<i class="wk-hr" style="top:${(m-H0)*PX}px"></i>`).join('')}${blocks}</div>`;
   });
   const groups=days.map(d=>{const L=agTasksOn(d);return L.length?agDayLabel(fmtLong(d),L.length)+`<div class="list">${L.map(taskRowLite).join('')}</div>`:''}).join('');
@@ -1500,7 +1501,7 @@ SUBS.reglages=()=>{
   html+=`<div class="sub-h">Icône de l'application</div>`+`<div class="card"><div class="iconrow">${['jour','taches','todo','agenda'].map(k=>`<button class="icsel ${iconEdit===k?'on':''}" data-a="iconEdit" data-id="${k}"><span>${tabIcon(k)}</span><small>${TABS[k][1]}</small></button>`).join('')}</div>${iconEdit?`<div class="small muted" style="margin:12px 0 2px">Choisissez l'icône de « ${TABS[iconEdit][1]} » :</div><div class="iconpick">${(TAB_ICONS[iconEdit]||[]).map(ic=>`<button type="button" class="${tabIcon(iconEdit)===ic?'on':''}" data-a="setTabIcon" data-id="${iconEdit}|${ic}">${ic}</button>`).join('')}</div>`:'<div class="small muted" style="margin-top:10px">Touchez une icône pour voir les propositions.</div>'}</div>`;
   const dayChips=(key,pre)=>`<div class="chips">${[[1,'Lun'],[2,'Mar'],[3,'Mer'],[4,'Jeu'],[5,'Ven']].map(([n,l])=>`<button class="chip ${(s[key]||[]).includes(n)?'on':''}" data-a="toggleDay" data-id="${pre}:${n}">${l}</button>`).join('')}</div>`;
   html+=sec('Emploi du temps de l\'école')+`<div class="card"><div class="fld"><span>🏫 Jours de classe</span>${dayChips('classDays','class')}</div><div class="row2"><label class="fld"><span>Début de la classe</span><input type="time" data-c="setting" data-f="classStart" value="${s.classStart||'09:00'}"></label><label class="fld"><span>Fin de la classe</span><input type="time" data-c="setting" data-f="classEnd" value="${s.classEnd||'16:45'}"></label></div><div class="srow"><span class="grow">🍽️ Pause de midi libre</span><input type="checkbox" class="sw" data-c="setting" data-f="lunchFree" ${s.lunchFree!==false?'checked':''}></div><div class="row2"><label class="fld"><span>Début de la pause</span><input type="time" data-c="setting" data-f="lunchStart" value="${s.lunchStart||'12:15'}"></label><label class="fld"><span>Fin de la pause</span><input type="time" data-c="setting" data-f="lunchEnd" value="${s.lunchEnd||'13:00'}"></label></div><div class="fld"><span>🧭 Jours de direction</span>${dayChips('directionDays','dir')}</div><label class="fld"><span>Mot repéré dans l'agenda pour la décharge</span><input type="text" data-c="setting" data-f="dechargeKw" value="${esc(s.dechargeKw||'')}" placeholder="décharge"></label><div class="small muted">Un jour de classe où l'agenda contient un événement avec ce mot devient un jour de direction. Pendant les vacances, il n'y a pas de classe.</div></div>`;
-  html+=sec('Organisation de la journée')+`<div class="card"><div class="srow"><div class="grow">Agenda jour compact<div class="small muted">Affiche davantage d'heures à l'écran sur l'accueil</div></div><input type="checkbox" class="sw" data-c="setting" data-f="homeCompact" ${s.homeCompact!==false?'checked':''}></div><div class="srow"><div class="grow">💡 Suggestions dans les créneaux libres<div class="small muted">Propose sur l'écran Jour un horaire pour les tâches sans heure</div></div><input type="checkbox" class="sw" data-c="setting" data-f="daySug" ${s.daySug!==false?'checked':''}></div><label class="fld"><span>Vacances scolaires affichées dans l'agenda</span><select data-c="setting" data-f="zone">${[['','Ne pas afficher'],['Zone A','Zone A'],['Zone B','Zone B'],['Zone C','Zone C'],['Corse','Corse']].map(([v,l])=>`<option value="${v}" ${s.zone===v?'selected':''}>${l}</option>`).join('')}</select></label><div class="row2"><label class="fld"><span>Début de journée</span><input type="time" data-c="setting" data-f="dayStart" value="${s.dayStart}"></label><label class="fld"><span>Fin de journée</span><input type="time" data-c="setting" data-f="dayEnd" value="${s.dayEnd}"></label></div><label class="fld"><span>Durée par défaut d'une tâche</span><select data-c="setting" data-f="defaultDuration">${[15,30,45,60,90,120].map(v=>`<option value="${v}" ${+s.defaultDuration===v?'selected':''}>${fmtDur(v)}</option>`).join('')}</select></label></div>`;
+  html+=sec('Organisation de la journée')+`<div class="card"><div class="srow"><div class="grow">Agenda jour compact<div class="small muted">Affiche davantage d'heures à l'écran sur l'accueil</div></div><input type="checkbox" class="sw" data-c="setting" data-f="homeCompact" ${s.homeCompact!==false?'checked':''}></div><div class="srow"><div class="grow">💡 Suggestions dans les créneaux libres<div class="small muted">Propose sur l'écran Jour un horaire pour les tâches sans heure</div></div><input type="checkbox" class="sw" data-c="setting" data-f="daySug" ${s.daySug!==false?'checked':''}></div><label class="fld"><span>Vacances scolaires affichées dans l'agenda</span><select data-c="setting" data-f="zone">${[['','Ne pas afficher'],['Zone A','Zone A'],['Zone B','Zone B'],['Zone C','Zone C'],['Corse','Corse']].map(([v,l])=>`<option value="${v}" ${s.zone===v?'selected':''}>${l}</option>`).join('')}</select></label><div class="row2"><label class="fld"><span>Début de journée</span><input type="time" data-c="setting" data-f="dayStart" value="${s.dayStart}"></label><label class="fld"><span>Fin de journée</span><input type="time" data-c="setting" data-f="dayEnd" value="${s.dayEnd}"></label></div><label class="fld"><span>Durée par défaut d'une tâche</span><select data-c="setting" data-f="defaultDuration">${[15,30,45,60,90,120].map(v=>`<option value="${v}" ${+s.defaultDuration===v?'selected':''}>${fmtDur(v)}</option>`).join('')}</select></label><label class="fld"><span>Durée par défaut d'un événement</span><select data-c="setting" data-f="eventDuration">${[15,30,45,60,90,120].map(v=>`<option value="${v}" ${(+s.eventDuration||30)===v?'selected':''}>${fmtDur(v)}</option>`).join('')}</select></label></div>`;
   if(window.THETA_NATIVE&&window.natifRegHtml) html+=natifRegHtml(s);
   html+=sec('Synchronisation & notifications')+`<div class="card"><button class="srow" style="width:100%;background:none;border:0;text-align:left;padding:10px 0" data-a="goSub" data-id="google"><span class="grow">🔗 Google Agenda</span><span class="muted">${s.clientId?(tokValid()?'Connecté':'Configuré'):'À configurer'} →</span></button>${window.THETA_NATIVE?'':`<div class="srow"><span class="grow">🔔 Notifications des rappels<div class="small muted">Affichées quand l'app est ouverte ou en arrière-plan récent</div></span>${'Notification' in window?(s.notif&&Notification.permission==='granted'?'<span class="tag ok">Activées</span>':'<button class="btn sm primary" data-a="notifOn">Activer</button>'):'<span class="small muted">Non disponible</span>'}</div>`}</div>`;
   html+=sec('Sauvegarde')+`<div class="card"><div class="small muted">Vos données restent sur ce téléphone. Exportez-les régulièrement (fichier .json avec images) pour ne rien perdre.${s.lastBackup?' Dernier export : '+fmtDate(iso(new Date(s.lastBackup)))+'.':''}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-a="export">💾 Exporter</button><button class="btn ghost" data-a="import">📂 Importer</button></div>${window.THETA_NATIVE?'<div class="small muted" style="margin-top:10px">🔗 Pour que cette appli et la version web partagent les mêmes données, connecte-toi à Google (Plus › Google Agenda) et garde « Synchroniser toutes mes données » activé, des deux côtés. « Exporter » ouvre la feuille de partage d\'Android (Drive, Enregistrer dans Fichiers, e-mail…).</div>':''}<div class="small muted" id="usage" style="margin-top:10px"></div></div>`;
@@ -1608,7 +1609,7 @@ function eventSheet(e,preset){
   }
   const pd=preset&&typeof preset==='object'?preset:{date:preset};
   const cp=pd.copy; // copie d'un événement : mêmes champs, nouvel événement, date à choisir
-  const v=e||(cp?Object.assign({},cp):null)||{title:'',date:pd.date||today(),start:pd.start||'',end:pd.start?fromMin(Math.min(toMin(pd.start)+60,1439)):'',place:'',notes:'',calId:S.settings.targetCal};
+  const v=e||(cp?Object.assign({},cp):null)||{title:'',date:pd.date||today(),start:pd.start||'',end:pd.start?fromMin(Math.min(toMin(pd.start)+evDur(),1439)):'',place:'',notes:'',calId:S.settings.targetCal};
   const cals=S.settings.calendars.filter(c=>!['reader','freeBusyReader'].includes(c.role));
   if(cp&&!cals.some(c=>c.id===v.calId)) v.calId=S.settings.targetCal;
   openSheet(cp?'Copier l\'événement':isNew?'Nouvel événement':'Modifier l\'événement',
@@ -1625,12 +1626,12 @@ function eventSheet(e,preset){
       if(cp&&copyMulti&&copyMulti.size){ // une copie par date cochée, avec la même durée (jours) que dans la fiche
         const span=fd.endDate&&fd.endDate>fd.date?Math.round((parseD(fd.endDate)-parseD(fd.date))/864e5):0, L=[...copyMulti].sort();
         const c=S.settings.calendars.find(c=>c.id===(fd.calId||S.settings.targetCal));
-        let end=fd.end; if(fd.start&&(!end||end<=fd.start)) end=fromMin(Math.min(toMin(fd.start)+60,1439));
+        let end=fd.end; if(fd.start&&(!end||end<=fd.start)) end=fromMin(Math.min(toMin(fd.start)+evDur(),1439));
         L.forEach(d=>{const o={id:uid(),source:'local',created:Date.now(),title,date:d,endDate:span?addDays(d,span):null,start:fd.start,end:fd.start?end:'',place:fd.place.trim(),notes:fd.notes.trim(),calId:fd.calId||S.settings.targetCal,calName:c?c.name:''};S.events.push(o);markPending(o,'event')});
         copyMulti=null; save(); render(); toast('📄 '+plural(L.length,'copie')+' ajoutée'+(L.length>1?'s':'')); return;
       }
       const o=e||{id:uid(),source:'local',created:Date.now()};
-      let end=fd.end; if(fd.start&&(!end||(end<=fd.start&&(!fd.endDate||fd.endDate===fd.date)))) end=fromMin(Math.min(toMin(fd.start)+60,1439));
+      let end=fd.end; if(fd.start&&(!end||(end<=fd.start&&(!fd.endDate||fd.endDate===fd.date)))) end=fromMin(Math.min(toMin(fd.start)+evDur(),1439));
       const newCal=fd.calId||o.calId||S.settings.targetCal;
       if(o.gid&&o.calId&&newCal!==o.calId){S.syncDeletes.push({calId:o.calId,gid:o.gid});o.gid=null}
       const c=S.settings.calendars.find(c=>c.id===newCal);
@@ -1958,7 +1959,7 @@ function applyProp(p){
   const now=Date.now(); let label=`${PT[p.type][0]} ${PT[p.type][1]} : ${p.title}`;
   switch(p.type){
     case 'task':{const rc=RTASK.some(x=>x[0]===p.recur)?p.recur:'none';const o={id:uid(),title:p.title,month:p.month&&!p.date?p.month:null,date:p.month&&!p.date?'':(p.date||(rc!=='none'?today():'')),time:p.time||'',priority:p.priority||'moyenne',duration:+p.duration||S.settings.defaultDuration,done:false,created:now,notes:'',recur:rc};if(p.cat==='travail'){Object.assign(o,{cat:'travail',urg:p.urg||'non',imp:!!p.imp,duration:durBucket(o.duration)});o.priority={tres:'haute',urgent:'moyenne',non:'basse'}[o.urg]}else o.cat='perso';S.tasks.push(o);markPending(o,'task');break}
-    case 'event':{const cal=S.settings.targetCal,c=S.settings.calendars.find(c=>c.id===cal);const st=p.time||'';const o={id:uid(),title:p.title,date:p.date||today(),endDate:null,start:st,end:st?(p.end&&p.end>st?p.end:fromMin(Math.min(toMin(st)+60,1439))):'',place:p.place||'',notes:'',calId:cal,calName:c?c.name:'',source:'local',created:now};S.events.push(o);markPending(o,'event');break}
+    case 'event':{const cal=S.settings.targetCal,c=S.settings.calendars.find(c=>c.id===cal);const st=p.time||'';const o={id:uid(),title:p.title,date:p.date||today(),endDate:null,start:st,end:st?(p.end&&p.end>st?p.end:fromMin(Math.min(toMin(st)+evDur(),1439))):'',place:p.place||'',notes:'',calId:cal,calName:c?c.name:'',source:'local',created:now};S.events.push(o);markPending(o,'event');break}
     case 'reminder':{const o={id:uid(),title:p.title,date:p.date||today(),time:p.time||'',recur:RREM.some(x=>x[0]===p.recur)?p.recur:'none',days:p.days||null,done:false,created:now};S.reminders.push(o);markPending(o,'rem');break}
     case 'todo':{S.items.push({id:uid(),folderId:p.folderId||null,text:p.title,done:false,images:[],created:now});const path=folderPath(p.folderId).map(f=>f.name).join(' › ');label+=' → '+(path||'Accueil');break}
     case 'idea':S.ideas.push({id:uid(),type:p.libType||'livre',title:p.title,note:p.person?'Conseillé par '+p.person:'',done:false,created:now});break;
@@ -2094,7 +2095,7 @@ const validD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 function gEventBody(e){
   const b={summary:e.title,location:e.place||'',description:e.notes||''};
   if(e.source==='local'||!e.gid) b.extendedProperties={private:{moType:'event',moId:e.id}};
-  if(e.start){const et=e.end&&(e.end>e.start||(e.endDate&&e.endDate>e.date))?e.end:fromMin(Math.min(toMin(e.start)+60,1439));b.start=gTime(e.date,e.start);b.end=gTime(e.endDate||e.date,et);b.transparency=evIsInfo(e)?'transparent':'opaque'}
+  if(e.start){const et=e.end&&(e.end>e.start||(e.endDate&&e.endDate>e.date))?e.end:fromMin(Math.min(toMin(e.start)+evDur(),1439));b.start=gTime(e.date,e.start);b.end=gTime(e.endDate||e.date,et);b.transparency=evIsInfo(e)?'transparent':'opaque'}
   else{b.start={date:e.date};b.end={date:addDays(e.endDate||e.date,1)};if(!e.gid||e.source==='local')b.transparency='transparent'}
   return b;
 }
@@ -2310,7 +2311,7 @@ async function gfetch(url,opt={}){
 /* ---- Synchro des données entre appareils (fichier partagé sur Google Drive) ---- */
 const SYNC_NAME='Thêta - synchro.json';
 const SYNC_COLLS=['tasks','events','items','notes','reminders','habits','ideas','loans','folders'];
-const SYNC_PREFS=['classDays','classStart','classEnd','lunchFree','lunchStart','lunchEnd','directionDays','dechargeKw','zone','dayStart','dayEnd','defaultDuration','badges','rapWho'];
+const SYNC_PREFS=['classDays','classStart','classEnd','lunchFree','lunchStart','lunchEnd','directionDays','dechargeKw','zone','dayStart','dayEnd','defaultDuration','eventDuration','badges','rapWho'];
 const SKIP_KEYS=new Set(['updatedAt','sync','syncErr','gUpdated']);
 /* Versions remplacées : quand deux appareils ont modifié le même élément entre deux synchros, la plus récente gagne
    et l'autre est gardée 30 jours sur cet appareil (hors de S : ni synchronisée, ni exportée). */
@@ -2503,18 +2504,19 @@ document.addEventListener('pointerdown',e=>{
   const h=e.target.closest('[data-rsz]'); if(!h||e.button>0) return;
   const el=h.closest('[data-drag]'); if(!el) return;
   e.stopPropagation(); e.preventDefault();
-  Object.assign(RS,{el,y:e.clientY,ppm:+el.dataset.ppm||1,dur:+el.dataset.dur||60,s:+el.dataset.s||0}); RS.nd=RS.dur;
+  Object.assign(RS,{el,y:e.clientY,ppm:+el.dataset.ppm||1,dur:+el.dataset.dur||60,s:+el.dataset.s||0}); RS.nd=RS.dur; RS.moved=false;
   el.classList.add('rs-on'); try{h.setPointerCapture(e.pointerId)}catch(x){} if(navigator.vibrate) navigator.vibrate(8);
 },true);
 document.addEventListener('pointermove',e=>{
   if(!RS.el) return; e.stopPropagation();
-  RS.nd=Math.max(15,Math.min(1440-RS.s,Math.round((RS.dur+(e.clientY-RS.y)/RS.ppm)/15)*15));
+  const dy=e.clientY-RS.y; if(!RS.moved&&Math.abs(dy)<12) return; RS.moved=true; /* zone morte : un simple toucher ne change rien */
+  RS.nd=Math.max(15,Math.min(1440-RS.s,RS.dur+Math.round((dy-Math.sign(dy)*12)/RS.ppm/15)*15));
   RS.el.style.height=Math.max(10,RS.nd*RS.ppm-2)+'px';
   const sm=RS.el.querySelector('small'); if(sm) sm.textContent=fromMin(RS.s)+'–'+fromMin(Math.min(RS.s+RS.nd,1439))+' · '+fmtDur(RS.nd);
 },true);
 function rsEnd(){
   const el=RS.el; if(!el) return; RS.el=null; el.classList.remove('rs-on'); TD.until=performance.now()+450;
-  if(RS.nd===RS.dur){ render(); return }
+  if(!RS.moved||RS.nd===RS.dur){ render(); return }
   const id=el.dataset.id;
   if(el.dataset.drag==='ev'){ const ev=S.events.find(x=>x.id===id); if(!ev||ev.readonly){render();return} ev.end=fromMin(Math.min(RS.s+RS.nd,1439)); if(ev.endDate&&ev.endDate>ev.date) ev.endDate=null; markPending(ev,'event'); }
   else { const x=S.tasks.find(t=>t.id===id); if(!x){render();return} x.duration=RS.nd; markPending(x,'task'); }
@@ -2695,7 +2697,7 @@ const A={
   reportPendingTasks(){ const due=S.tasks.filter(x=>!x.done&&x.date&&x.date<=today()); if(!due.length){toast('Aucune tâche à reporter');return;} if(!confirm('Reporter à demain '+due.length+' tâche(s) non terminée(s) ?\n\n'+due.slice(0,8).map(x=>'• '+x.title).join('\n')+(due.length>8?'\n…':'')+'\n\nLes horaires et autres informations seront conservés.'))return; const old=due.map(x=>({x,date:x.date,time:x.time,carried:x.carried})); due.forEach(x=>{x.date=addDays(today(),1);x.carried=true;markPending(x,'task')}); save();render();toast('↪️ '+due.length+' tâches reportées à demain','Annuler',()=>{old.forEach(o=>{o.x.date=o.date;o.x.time=o.time;if(o.carried===undefined)delete o.x.carried;else o.x.carried=o.carried;markPending(o.x,'task')});save();render()}); },
   planAdjust(id,el){ const p=pendingPlan.find(p=>p.task.id===id); if(!p)return; p.start=Math.max(0,Math.min(1430,p.start+(+el.dataset.v||0))); p.end=p.start+Math.max(5,+p.task.duration||30); A.showPlan(pendingPlan[0]&&pendingPlan[0].date); },
   showPlan(d){ const L=pendingPlan; if(!L.length){closeSheet();toast('Aucune tâche à placer dans les créneaux libres');return;} const rows=L.map(p=>`<div class="item"><div class="grow"><div class="ttl">${esc(p.task.title)}</div><div class="meta"><span class="tag">${fmtDur(p.end-p.start)}</span><span class="tag">${fromMin(p.start)}–${fromMin(p.end)}</span></div></div><button type="button" class="btn sm ghost" data-a="planAdjust" data-id="${p.task.id}" data-v="-15" aria-label="Avancer de 15 minutes">−15</button><button type="button" class="btn sm ghost" data-a="planAdjust" data-id="${p.task.id}" data-v="15" aria-label="Retarder de 15 minutes">+15</button></div>`).join(''); openSheet('Vérifier le planning',`<p class="small muted">Voici une proposition tenant compte des rendez-vous et des créneaux libres. Ajuste chaque tâche par pas de 15 minutes, puis confirme.</p><div class="list">${rows}</div><div class="sh-foot"><button type="button" class="btn ghost" data-a="closeSheet">Annuler</button><button type="button" class="btn primary" data-a="applyPlan">✓ Accepter ce planning</button></div>`); },
-  applyPlan(){ const d=pendingPlan[0]&&pendingPlan[0].date; if(!pendingPlan.length){closeSheet();return;} const busy=[...eventsOn(d).filter(e=>e.start&&e.date===d).map(e=>[toMin(e.start),e.end&&e.end>e.start?toMin(e.end):toMin(e.start)+60,e.title]),...S.tasks.filter(x=>x.date===d&&x.time&&!x.done&&!pendingPlan.some(p=>p.task.id===x.id)).map(x=>[toMin(x.time),toMin(x.time)+Math.max(15,+x.duration||30),x.title]),...classB(d,'class').map(b=>[b.s,b.e,'En classe'])]; const slots=pendingPlan.map(p=>[p.start,p.end,p.task.title]).sort((a,b)=>a[0]-b[0]); const all=[...busy,...slots].sort((a,b)=>a[0]-b[0]); for(let i=1;i<all.length;i++){if(all[i][0]<all[i-1][1]){toast('⚠️ Chevauchement entre « '+all[i-1][2]+' » et « '+all[i][2]+' ». Ajuste les horaires.');return;}} pendingPlan.forEach(p=>{p.task.date=d;p.task.time=fromMin(p.start);markPending(p.task,'task')}); const n=pendingPlan.length;pendingPlan=[];save();closeSheet();render();toast('✨ Planning accepté · '+plural(n,'tâche placée','tâches placées')); },
+  applyPlan(){ const d=pendingPlan[0]&&pendingPlan[0].date; if(!pendingPlan.length){closeSheet();return;} const busy=[...eventsOn(d).filter(e=>e.start&&e.date===d).map(e=>[toMin(e.start),e.end&&e.end>e.start?toMin(e.end):toMin(e.start)+evDur(),e.title]),...S.tasks.filter(x=>x.date===d&&x.time&&!x.done&&!pendingPlan.some(p=>p.task.id===x.id)).map(x=>[toMin(x.time),toMin(x.time)+Math.max(15,+x.duration||30),x.title]),...classB(d,'class').map(b=>[b.s,b.e,'En classe'])]; const slots=pendingPlan.map(p=>[p.start,p.end,p.task.title]).sort((a,b)=>a[0]-b[0]); const all=[...busy,...slots].sort((a,b)=>a[0]-b[0]); for(let i=1;i<all.length;i++){if(all[i][0]<all[i-1][1]){toast('⚠️ Chevauchement entre « '+all[i-1][2]+' » et « '+all[i][2]+' ». Ajuste les horaires.');return;}} pendingPlan.forEach(p=>{p.task.date=d;p.task.time=fromMin(p.start);markPending(p.task,'task')}); const n=pendingPlan.length;pendingPlan=[];save();closeSheet();render();toast('✨ Planning accepté · '+plural(n,'tâche placée','tâches placées')); },
   reportSurplus(){
     const t=today(); let fr=freeSlots(t).reduce((a,[x,y])=>a+Math.max(0,y-x),0), keep=0; const moved=[];
     S.tasks.filter(x=>dueOn(x,t)&&isWork(x)&&effUrg(x)==='tres'&&!x.time).sort(byScore).forEach(x=>{const d=+x.duration||30; if(keep+d<=fr) keep+=d; else moved.push(x)});
@@ -2811,7 +2813,7 @@ const A={
     else if(k==='loan'){libTab='loans';go(view,'biblio');A.editLoan(id)}
   },
   pickPlace(id,el){ const i=$('#placeIn'); if(i) i.value=el.dataset.v; const b=$('#placeSug'); if(b) b.innerHTML=''; placeTok=null; },
-  slotNew(id,el){ eventSheet(null,{date:el.dataset.d||today(),start:el.dataset.v}); },
+  slotNew(id,el,ev){ let st=el.dataset.v; if(ev&&el.dataset.ppm){ const r=el.getBoundingClientRect(), a=toMin(st), m=a+Math.round((ev.clientY-r.top)/(+el.dataset.ppm)/15)*15; st=fromMin(Math.max(a,Math.min(1425,+el.dataset.e-15,m))) } eventSheet(null,{date:el.dataset.d||today(),start:st}); }, /* l'heure = l'endroit touché, au quart d'heure */
   slotTask(id,el){ taskSheet(null,{date:addDays(today(),jourOff),time:el.dataset.v||''}); },
   slotEvent(id,el){ eventSheet(null,{date:addDays(today(),jourOff),start:el.dataset.v||''}); },
   subAdd(key){ subAddFor=key; render(); const i=$('#subIn'); if(i) i.focus(); },
@@ -2967,7 +2969,7 @@ const A={
 const C={
   prop(el){ const[n,p]=findProp(el.dataset.id); if(!p) return; p[el.dataset.f]=el.value; save(); },
   badgeName(el){ const b=badgeOf(el.dataset.id); if(b&&el.value.trim()){ b.name=el.value.trim(); save(); render(); } },
-  setting(el){ const f=el.dataset.f; S.settings[f]=el.type==='checkbox'?el.checked:(f==='defaultDuration'?+el.value:el.value.trim()); save();
+  setting(el){ const f=el.dataset.f; S.settings[f]=el.type==='checkbox'?el.checked:((f==='defaultDuration'||f==='eventDuration')?+el.value:el.value.trim()); save();
     if(f==='zone'){ S.holidays=null; save(); if(S.settings.zone) loadHolidays(true); else render(); }
     if(f==='mapsKey'){ mapsP=null; }
     if(f==='font'||f==='compactTasks'){ render(); }
