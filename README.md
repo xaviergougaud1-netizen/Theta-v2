@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.55.0
+**Agenda : créer en tirant, durées rapides, pas réglable.** Dans l'agenda Jour, tire sur un créneau libre (souris : tirer ; doigt : appui long puis tirer) : un cadre montre l'horaire et la durée, et la fiche « Nouvel événement » s'ouvre avec début et fin remplis. Dans la fiche d'un événement, des boutons 15 min · 30 min · 1 h · 2 h règlent la fin à partir du début. Nouveau réglage « Pas de l'agenda » (5, 15 ou 30 min) pour déplacer, tirer la durée et toucher un créneau.
+
 ## Nouveautés v3.54.0
 **Agenda : l'heure suit ton doigt, la durée ne bouge plus toute seule.** Toucher un créneau libre de l'agenda Jour ouvre « Nouvel événement » à l'heure touchée (au quart d'heure), et non plus au début du créneau libre. Un nouvel événement dure **30 min** par défaut (réglable : Réglages › Organisation de la journée › « Durée par défaut d'un événement »), partout (agenda, saisie rapide, synchro Google). Poignée de durée : un simple toucher ne change plus rien (il faut tirer d'au moins 12 px), et elle n'apparaît que sur les créneaux assez hauts.
 
