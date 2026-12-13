@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.56.0
+**Agenda : zoom, glisser en semaine, durées habituelles.** Pince la grille horaire à deux doigts (Jour ou Semaine) pour zoomer ou dézoomer (50 à 300 %), centré entre tes doigts ; réglage aussi dans Réglages › « Zoom de l'agenda ». Dans la vue Semaine, tire (doigt : appui long d'abord) sur une colonne pour créer un événement, comme en vue Jour. Quand tu tapes le titre d'un nouvel événement déjà créé au moins 2 fois, la fin reprend la durée la plus fréquente (« ⏱ Durée habituelle ») tant que tu n'as pas réglé la fin toi-même.
+
 ## Nouveautés v3.55.0
 **Agenda : créer en tirant, durées rapides, pas réglable.** Dans l'agenda Jour, tire sur un créneau libre (souris : tirer ; doigt : appui long puis tirer) : un cadre montre l'horaire et la durée, et la fiche « Nouvel événement » s'ouvre avec début et fin remplis. Dans la fiche d'un événement, des boutons 15 min · 30 min · 1 h · 2 h règlent la fin à partir du début. Nouveau réglage « Pas de l'agenda » (5, 15 ou 30 min) pour déplacer, tirer la durée et toucher un créneau.
 
