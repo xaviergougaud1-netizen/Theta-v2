@@ -10,6 +10,8 @@ function fauxGoogle(){
     const rq=route.request(), u=new URL(rq.url()), p=u.pathname, m=rq.method();
     if(g.down) return route.abort('internetdisconnected');   // réseau coupé alors que navigator.onLine reste vrai
     const json=(o,s=200)=>route.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
+    if(g.calKO&&/\/calendars\/[^/]+\/events/.test(p)) return json({error:{message:'Not Found'}},404);   // agenda disparu
+    if(g.driveKO&&/\/drive\/v3\//.test(p)) return json({error:{message:'accès refusé'}},403);
     if(p.endsWith('/users/me/calendarList')) return json({items:[{id:'moi@exemple.fr',primary:true,summary:'moi',accessRole:'owner',backgroundColor:'#4c6ef5'}]});
     if(/\/calendar\/v3\/calendars\/[^/]+\/events/.test(p)){
       g.req.cal++;

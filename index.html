@@ -400,6 +400,7 @@ button.chk.mini::before{inset:-4px -8px -4px -10px}
 .pt-d{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
 .pt-d .btn{flex-direction:column;gap:0;min-height:54px;padding:6px 2px;font-size:17px}.pt-d small{font-size:12px;font-weight:600;color:var(--muted)}
 html[data-theme=light] .pt-g .danger,html[data-theme=light] #sheet .tag.late{color:#b4232f}
+#main>.banner:first-child{margin-bottom:12px}
 .pt-f{display:flex;gap:10px;margin-top:20px}.pt-f .btn{flex:1}
 body.compact .item.task .meta{margin-top:1px;font-size:11.5px;gap:4px}body.compact .tcat,body.compact .tdur,body.compact .turg{display:none}
 body.compact .list:has(>.item.task){gap:4px}body.compact .agcard{padding:6px}body.compact .item.task .btn.sm{padding:3px 8px;min-height:0}body.compact .rep .rl{display:none}
@@ -519,7 +520,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.61.0';
+const VERSION='3.62.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -756,11 +757,21 @@ function foldSec(k,t,n){const f=folded(k);return `<button type="button" class="s
 const sec=(t,n,extra='')=>`<div class="sec">${t}${n!=null&&n!==''?`<span class="n">${n}</span>`:''}${extra}</div>`;
 const empty=(ic,t,s,mini)=>`<div class="empty ${mini?'mini':''}">${ic?`<div class="big">${ic}</div>`:''}<b>${t}</b>${s||''}</div>`;
 const chips=(opts,cur,act,fit)=>`<div class="chips ${fit?'fit':''}" ${fit?`style="--n:${opts.length}"`:''}>${opts.map(([v,l])=>`<button class="chip ${v===cur?'on':''}" data-a="${act}" data-id="${v}">${l}</button>`).join('')}</div>`;
-// Bandeau d'état de la synchro (écran Jour) : visible seulement quand elle est en pause, avec le bouton qui la relance
+// Modifications faites ici et pas encore parties vers Drive (donc vers les autres appareils)
+function aEnvoyer(){
+  const T=S.settings.lastDriveSync||0; let n=0;
+  for(const c of SYNC_COLLS) for(const r of (S[c]||[])) if((r.updatedAt||0)>T) n++;
+  for(const k in (S.tomb||{})) if(S.tomb[k]>T) n++;
+  return n;
+}
+// Bandeau d'état de la synchro (écrans Jour, Tâches et Notes) : visible seulement quand elle est bloquée, avec le bouton qui la relance
 function syncBanner(){
-  const st=S.settings; if(!st.clientId||!st.autoSync||!st.lastSync) return '';
-  if(st.driveSync!==false&&tokValid()&&!hasDrive()) return `<button class="banner" data-a="gDriveAuth">🟡 Notes et tâches non synchronisées : accès Drive manquant<span class="grow"></span>Autoriser</button>`;
-  return '';
+  const st=S.settings; if(!st.clientId||!st.autoSync||!st.lastSync||st.driveSync===false||syncing||!navigator.onLine||netFail) return '';
+  const ok=tokValid(), n=aEnvoyer(), quoi=plural(n,'modification pas encore envoyée','modifications pas encore envoyées')+' à tes autres appareils';
+  if(ok&&!hasDrive()) return `<button class="banner" data-a="gDriveAuth">🟡 ${n?quoi+' : ':'Notes et tâches non synchronisées : '}accès Drive manquant<span class="grow"></span>Autoriser</button>`;
+  if(!n||(ok&&!driveErr)) return '';
+  if(window.THETA_NATIVE&&!driveErr&&Date.now()-(st.lastDriveSync||0)<36e5) return ''; // l'appli renouvelle la session toute seule
+  return `<button class="banner" data-a="sync">🟡 ${quoi}<span class="grow"></span>Envoyer</button>`;
 }
 function syncStText(){
   const st=S.settings; if(!st.clientId) return '';
@@ -768,7 +779,9 @@ function syncStText(){
   if(!navigator.onLine||netFail) return '☁️ Hors ligne';
   if(!st.lastSync) return tokValid()?'↻ Pas encore synchronisé':'🟡 Session Google à rouvrir';
   if(!tokValid()) return '🟡 Session Google à rouvrir';
-  return '✓ Synchronisé · '+hhmm(new Date(st.lastSync));
+  if(st.driveSync!==false&&!hasDrive()) return '🟡 Notes non synchronisées : accès Drive manquant';
+  if(st.driveSync!==false&&driveErr) return '⚠️ Notes non synchronisées';
+  const d=new Date(st.lastSync), j=iso(d); return '✓ Synchronisé · '+(j===today()?'':fmtDate(j)+' ')+hhmm(d);
 }
 const syncStHtml=()=>S.settings.clientId?`<button type="button" class="hero-st" id="syncSt" data-a="sync" aria-label="Synchroniser avec Google">${syncStText()}</button>`:'';
 function majSyncSt(){ const el=document.getElementById('syncSt'); if(el) el.textContent=syncStText(); }
@@ -816,7 +829,7 @@ function render(){
   $('#backBtn').classList.toggle('hidden',!(sub||(view==='todo'&&todoFolder)));
   $('#topActions').innerHTML=(!sub&&S.settings.plusMode!=='off'&&S.settings.plusMode!=='fab'&&(S.settings.plusMode==='list'?['quickAdd','newEvent']:['quickAdd','newTaskQ','newTaskFriQ','newItemQ','newEvent']).includes(r.fab)?'<button class="icon-btn plustop" data-a="quickAdd" aria-label="Ajouter">＋</button>':'')+(r.actions||'');
   document.body.classList.toggle('vjour',view==='jour'&&!sub);
-  $('#main').innerHTML=r.html;
+  $('#main').innerHTML=(!sub&&(view==='todo'||view==='taches')?syncBanner():'')+r.html;
   $('#dock').innerHTML=(r.mic||r.fab||recOn)?micDock(r.mic,r.fab):'';
   if(r.after) r.after();
   if(recOn) showLive();
@@ -1465,7 +1478,7 @@ SUBS.google=()=>{
   const s=S.settings, ok=tokValid();
   const pend=S.events.filter(e=>e.sync==='pending').length+S.tasks.filter(x=>x.sync==='pending').length+S.syncDeletes.length;
   let html=`<div class="card"><div class="status"><span style="font-size:26px">${!s.clientId?'⚪':ok?'🟢':'🟡'}</span><div class="grow"><b>${!s.clientId?'Non configuré':ok?'Connecté':'Non connecté'}</b><div class="small muted">${s.lastSync?'Dernière synchro : '+fmtDate(iso(new Date(s.lastSync)))+' à '+hhmm(new Date(s.lastSync)):'Jamais synchronisé'} · ${pend} en attente</div></div></div>
-  <label class="fld"><span>Identifiant client OAuth Google</span><input type="text" data-c="setting" data-f="clientId" value="${esc(s.clientId)}" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off"></label>
+  <label class="fld"><span>Identifiant client OAuth Google</span><input type="text" data-c="setting" data-f="clientId" value="${esc(s.clientId)}" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off"></label><p class="small muted" style="margin:-4px 0 10px">Mets exactement le même sur tous tes appareils, sinon tes notes ne se retrouvent pas.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">${ok?`<button class="btn primary" data-a="sync">🔄 Synchroniser</button><button class="btn ghost" data-a="gLogout">Se déconnecter</button>`:`<button class="btn primary" data-a="gConnect" ${s.clientId?'':'disabled'}>Se connecter à Google</button>`}</div></div>`;
   if(s.calendars.length){
     html+=sec('Agendas importés')+`<div class="card">${s.calendars.map(c=>{const ro=['reader','freeBusyReader'].includes(c.role);return `<div class="srow"><span class="cdot" style="background:${esc(c.color)}"></span><div class="grow">${esc(c.name)}<div class="small muted">${ro?'lecture seule':c.id===s.targetCal?'⭐ agenda par défaut':`<button class="btn sm ghost" data-a="setTarget" data-id="${esc(c.id)}" style="padding:3px 8px;margin-top:3px">Définir par défaut</button>`}</div></div><input type="checkbox" class="sw" data-c="calImport" data-id="${esc(c.id)}" ${c.import?'checked':''} aria-label="Importer"></div>`}).join('')}<button class="btn sm ghost block" data-a="gReloadCals">Actualiser la liste</button></div>`;
@@ -2108,7 +2121,7 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Eur
 let gTok=null; try{gTok=JSON.parse(localStorage.getItem('theta_v2_gtok'))}catch(e){}
 const gAccount=()=>{const st=S.settings;if(st.gEmail)return st.gEmail;const p=(st.calendars||[]).find(c=>c.primary);return p&&/@/.test(p.id)?p.id:''};
 const tokValid=()=>!!(gTok&&gTok.exp>Date.now()+60000);
-let netFail=false;
+let netFail=false, driveErr=''; // driveErr : dernier échec de la partie Drive (notes, tâches…), vide si tout va bien
 const netErr=e=>!!e&&(e instanceof TypeError||/failed to fetch|networkerror|load failed|network request failed|err_internet/i.test(e.message||''));
 let gisP=null, tokenClient=null, tokenClientId=null, tokRes=null, tokRej=null, syncing=false, syncT=null;
 function loadGIS(){
@@ -2252,9 +2265,10 @@ async function sync(interactive){
   if(!S.settings.clientId){if(interactive){toast('Configure d\'abord Google Agenda');sub='google';render()}return}
   if(!navigator.onLine){if(interactive)toast('Hors ligne : synchronisation reportée');return}
   syncing=true; $$('[data-a=sync] span').forEach(s=>s.classList.add('spin')); majSyncSt();
-  let up=0,down=0,failed=[];
+  let up=0,down=0,failed=[],calErr=null;
   try{
     await getToken(interactive);
+    try{ // Agenda : une erreur ici (agenda supprimé, refus…) ne doit pas empêcher les notes de partir (étape 5)
     if(!S.settings.calendars.length) await loadCalendars();
     const target=S.settings.targetCal;
     // 1. suppressions
@@ -2329,13 +2343,16 @@ async function sync(interactive){
       S.tasks.forEach(x=>{if(x.gid&&x.calId===c.id&&x.sync!=='pending'&&x.date>=minD&&x.date<=maxD&&!seen.has(x.gid)){x.gid=null;x.sync=null;x.noSync=true}});
     }
     S.settings.lastSync=Date.now(); if(!incr) S.settings.lastFullSync=Date.now(); save();
+    }catch(err){ if(err.message==='auth'||netErr(err)) throw err; calErr=err; }
     netFail=false; needPush=false;
     // 5. synchro complète des données entre appareils (Google Drive)
-    if(S.settings.driveSync&&hasDrive()){ try{ down+=await driveSync() }catch(err){ if(err.message==='auth') throw err; console.warn(err) } }
+    if(S.settings.driveSync&&hasDrive()){ try{ down+=await driveSync(); driveErr='' }catch(err){ if(err.message==='auth'||netErr(err)) throw err; driveErr=err.message||'erreur'; console.warn(err) } }
     if(S.settings.driveBackup&&hasDrive()&&(!S.settings.lastDriveBackup||Date.now()-S.settings.lastDriveBackup>20*36e5)){
       try{await driveBackup()}catch(err){if(err.message==='auth')throw err;console.warn(err)}
     }
-    if(failed.length) toast(`⚠️ ${plural(failed.length,'élément non synchronisé','éléments non synchronisés')} : « ${failed[0]} »${failed.length>1?'…':''}. Ouvre-le pour vérifier date et heure.`);
+    if(calErr) toast('⚠️ '+calErr.message);
+    else if(driveErr&&S.settings.driveSync&&hasDrive()){ if(interactive) toast('⚠️ Notes non synchronisées · '+driveErr); }
+    else if(failed.length) toast(`⚠️ ${plural(failed.length,'élément non synchronisé','éléments non synchronisés')} : « ${failed[0]} »${failed.length>1?'…':''}. Ouvre-le pour vérifier date et heure.`);
     else if(interactive||up||down) toast(`🔄 Synchronisé · ${up} envoyé${up>1?'s':''}, ${down} reçu${down>1?'s':''}`);
   }catch(err){
     if(err.message==='auth'){ if(interactive) toast('Session Google expirée : reconnecte-toi'); }
@@ -3059,7 +3076,7 @@ const A={
   async gConnect(){ try{ await getToken(true); await loadCalendars(); toast('🟢 Connecté à Google'); render(); sync(false); }catch(e){ toast('⚠️ '+e.message); } },
   async gReloadCals(){ try{ await getToken(true); await loadCalendars(); render(); toast('Liste des agendas actualisée'); }catch(e){ toast('⚠️ '+e.message); } },
   gLogout(){ window.natifGoogleLogout&&natifGoogleLogout(); try{ if(gTok&&window.google&&google.accounts) google.accounts.oauth2.revoke(gTok.t,()=>{}); }catch(e){} gTok=null; localStorage.removeItem('theta_v2_gtok'); render(); toast('Déconnecté de Google'); },
-  async gDriveAuth(){ try{ gTok=null; localStorage.removeItem('theta_v2_gtok'); await getToken(true); render(); if(hasDrive()){ await driveBackup(); render(); toast('☁️ Sauvegarde Drive activée'); } else toast('Accès Drive non accordé : coche la case Drive dans la fenêtre Google'); }catch(e){ toast('⚠️ '+e.message); } },
+  async gDriveAuth(){ try{ gTok=null; localStorage.removeItem('theta_v2_gtok'); await getToken(true); render(); if(hasDrive()){ await sync(true); } else toast('Accès Drive non accordé : coche la case Drive dans la fenêtre Google'); }catch(e){ toast('⚠️ '+e.message); } },
   async driveNow(){ try{ toast('☁️ Sauvegarde en cours…'); await driveBackup(); render(); toast('☁️ Sauvegardé sur Google Drive'); }catch(e){ toast('⚠️ '+e.message); } },
   async driveRestore(){ try{ await getToken(true); await driveRestore(); }catch(e){ toast('⚠️ Restauration : '+e.message); } },
   setTarget(id){ S.settings.targetCal=id; save(); render(); },
@@ -3114,7 +3131,7 @@ const C={
     if(f==='zone'){ S.holidays=null; save(); if(S.settings.zone) loadHolidays(true); else render(); }
     if(f==='mapsKey'){ mapsP=null; }
     if(f==='font'||f==='compactTasks'){ render(); }
-    if(f==='clientId'){ tokenClient=null; if(el.value.trim()) loadGIS().catch(()=>{}); render(); }
+    if(f==='clientId'){ tokenClient=null; gTok=null; localStorage.removeItem('theta_v2_gtok'); ['syncFileId','syncDedupAt','driveFileId'].forEach(k=>delete S.settings[k]); save(); /* autre projet Google = autres fichiers Drive visibles */ if(el.value.trim()) loadGIS().catch(()=>{}); render(); }
     if(f==='syncEvery'){ S.settings.syncEvery=+el.value||2; save(); syncTickStart(); }
     if(f==='pushReminders'||f==='rapWho'){ S.reminders.forEach(r=>{ if(r.gid||(remG(r)&&!(r.recur==='none'&&r.done))) r.sync='pending'; }); save(); queueSync(); }
     if(f==='pushTasks'){ S.tasks.forEach(x=>{ if(x.date&&!x.noSync&&(S.settings.pushTasks||x.gid)) x.sync='pending'; }); save(); queueSync(); }

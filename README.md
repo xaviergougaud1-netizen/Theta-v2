@@ -3,6 +3,10 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.62.0
+**Notes entre appareils : plus de blocage silencieux.** Sur Jour, Tâches et Notes, un bandeau « 🟡 3 modifications pas encore envoyées à tes autres appareils · Envoyer » apparaît quand la session Google est fermée, que l'accès Drive manque ou que Drive refuse ; un toucher relance l'envoi. L'indicateur n'affiche plus « ✓ Synchronisé » si les notes ne sont pas parties, et donne le jour si ce n'est pas aujourd'hui.
+**Une erreur de Google Agenda ne bloque plus les notes** (agenda supprimé ou refusé, par exemple). « Autoriser » l'accès Drive envoie aussi les notes en attente. Changer l'identifiant Google oublie l'ancien fichier de synchro.
+
 ## Nouveautés v3.61.0
 **« 🧭 Faire le point » sur les retards.** Au-dessus de « En retard » (écrans Jour et Tâches), un bouton montre les retards un par un, avec de gros choix : Fait, Aujourd'hui, Demain, un jour dans la semaine, Sans date, Supprimer, ou Passer. Chaque choix est enregistré tout de suite et « ↩ Annuler » revient en arrière, autant de fois que nécessaire. Sur l'écran Jour, les rappels en retard sont compris. Une tâche remise à aujourd'hui dont l'heure est passée perd son heure ; supprimer une tâche répétée demande confirmation.
 **Boutons plus faciles à toucher.** La zone sensible des cases à cocher, de ↪, de ＋ et des titres repliables est plus grande que leur dessin.
