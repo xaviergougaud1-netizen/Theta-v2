@@ -3,6 +3,11 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.61.0
+**« 🧭 Faire le point » sur les retards.** Au-dessus de « En retard » (écrans Jour et Tâches), un bouton montre les retards un par un, avec de gros choix : Fait, Aujourd'hui, Demain, un jour dans la semaine, Sans date, Supprimer, ou Passer. Chaque choix est enregistré tout de suite et « ↩ Annuler » revient en arrière, autant de fois que nécessaire. Sur l'écran Jour, les rappels en retard sont compris. Une tâche remise à aujourd'hui dont l'heure est passée perd son heure ; supprimer une tâche répétée demande confirmation.
+**Boutons plus faciles à toucher.** La zone sensible des cases à cocher, de ↪, de ＋ et des titres repliables est plus grande que leur dessin.
+**Textes.** Thêta te tutoie partout ; « 1 tâche faite sur 3 » remplace « 1 / 3 tâches accomplie ».
+
 ## Nouveautés v3.60.0
 **Agenda : « Annuler » après un geste.** Après avoir déplacé (appui long + glisser) ou changé la durée (barre du bas) d'un événement ou d'une tâche, le message en bas propose « Annuler » pendant quelques secondes : l'élément reprend sa place et sa durée d'avant (et repart à la synchro).
 

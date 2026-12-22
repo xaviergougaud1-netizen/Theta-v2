@@ -118,7 +118,7 @@
     if(!SL) return Promise.reject(new Error('Connexion Google indisponible dans cette version'));
     if(!interactive) return Promise.reject(new Error('auth'));
     var cid=((typeof S!=='undefined'&&S.settings.clientId)||'').trim();
-    if(!cid) return Promise.reject(new Error('Renseignez l\'identifiant client dans Plus › Google Agenda'));
+    if(!cid) return Promise.reject(new Error('Renseigne l\'identifiant client dans Plus › Google Agenda'));
     var deja=false; try{deja=localStorage.getItem('theta_natif_g')==='1'}catch(e){}
     return (gInit===cid?Promise.resolve():SL.initialize({google:{webClientId:cid,mode:'online'}}).then(function(){gInit=cid}))
       .then(function(){ return SL.login({provider:'google',options:{scopes:gScopes(),style:deja?'bottom':'standard',filterByAuthorizedAccounts:deja,autoSelectEnabled:deja}}) })
@@ -129,7 +129,7 @@
         if(r.profile&&r.profile.email&&!S.settings.gEmail) S.settings.gEmail=r.profile.email;
         return {t:t,exp:Date.now()+50*60000,scope:gScopes().join(' ')};
       },function(e){ throw new Error(gMsg(e)) })
-      .catch(function(e){ throw (e&&/^(Google|Connexion|Aucun|Renseignez)/.test(e.message))?e:new Error(gMsg(e)) });
+      .catch(function(e){ throw (e&&/^(Google|Connexion|Aucun|Renseigne)/.test(e.message))?e:new Error(gMsg(e)) });
   };
   window.natifGoogleLogout=function(){ try{localStorage.removeItem('theta_natif_g')}catch(e){} if(SL) SL.logout({provider:'google'}).catch(function(){}) };
   /* Synchro automatique (v3.49) : le point d'entrée est autoSync() d'index.html (renouvelle la session Google si besoin).
