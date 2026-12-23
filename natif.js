@@ -11,6 +11,7 @@
    v3.51 : réglages par widget (S.settings.widgets[id], widgetDefaut ; propres à l'appareil) → ThetaWidget.setConfigs ;
    widget/ajouter, widget/dicter (boutons ＋ 🎙️), widget/reglages?id=N (⚙ ou appui long › ✏️) → Réglages › 🧩 Widgets.
    v3.52 : ✓ dans le widget → file d'actions côté Android ; appliquerActions() la reprend au démarrage et à chaque retour.
+   v3.63 : S.settings.cacheBoutons (propre à l'appareil, vrai par défaut) → ThetaEcran.setBoutons : masque les boutons d'Android.
    Données écrites : S.settings.rap* seulement, via le gestionnaire de réglages de Thêta. */
 (function(){
   'use strict';
@@ -561,11 +562,20 @@
   }
   function planifierBientot(){ clearTimeout(tmr); tmr=setTimeout(function(){planifier(false)},1500); }
 
+  /* ---------- Boutons d'Android (◁ ○ □) masqués dans Thêta ---------- */
+  var EC=P.ThetaEcran, ecDit=null;
+  function boutons(){
+    if(!EC||typeof S==='undefined') return;
+    var m=S.settings.cacheBoutons!==false; if(m===ecDit) return; ecDit=m;
+    EC.setBoutons({masquer:m}).catch(function(){ ecDit=null });
+  }
+
   /* ---------- Réglages › 🔔 Rappels de l'appli ---------- */
   var LEADS=[[0,'À l\'heure'],[5,'5 min avant'],[10,'10 min avant'],[15,'15 min avant'],[30,'30 min avant']];
   window.natifRegHtml=function(s){
     var c=cfg(), e=function(x){return String(x).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})};
-    return '<div class="sec">🔔 Rappels de l\'appli</div><div class="card">'+
+    return (EC?'<div class="sec">📱 Écran du téléphone</div><div class="card"><div class="srow"><div class="grow">Masquer les boutons du téléphone<div class="small muted">Retour, accueil et applis récentes disparaissent dans Thêta. Pour les revoir quelques secondes, glisse le doigt depuis le bas de l\'écran.</div></div><input type="checkbox" class="sw" data-c="setting" data-f="cacheBoutons" '+(s.cacheBoutons!==false?'checked':'')+'></div></div>':'')+
+      '<div class="sec">🔔 Rappels de l\'appli</div><div class="card">'+
       '<div class="small muted">Thêta programme tes rappels dans Android : ils sonnent même appli fermée, sans Internet ni Google. Ces réglages sont propres à ce téléphone.</div>'+
       '<div class="srow"><div class="grow">Rappels sonores<div class="small muted">Désactive pour couper toutes les sonneries de l\'appli</div></div><input type="checkbox" class="sw" data-c="setting" data-f="rapOn" '+(c.on?'checked':'')+'></div>'+
       '<label class="fld"><span>Qui sonne pour les rappels ?</span><select data-c="setting" data-f="rapWho">'+[['','Les deux (Thêta et Google Agenda)'],['theta','Thêta seulement (conseillé)'],['google','Google Agenda seulement']].map(function(o){return '<option value="'+o[0]+'" '+(c.who===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'+
@@ -603,14 +613,14 @@
     A.natifAsk=function(){ LN.requestPermissions().then(function(){return planifier(true)}).then(function(){if(typeof render==='function')render()}) };
     var orig=window.save;
     if(typeof orig==='function'&&!orig.__natif){
-      var w=function(){var r=orig.apply(this,arguments);planifierBientot();return r}; w.__natif=1; window.save=w;
+      var w=function(){var r=orig.apply(this,arguments);planifierBientot();boutons();return r}; w.__natif=1; window.save=w;
     }
     if(App) App.addListener('appStateChange',function(st){ if(st&&st.isActive) planifierBientot() });
     try{
       LN.registerActionTypes({types:[{id:'RAPPEL',actions:[{id:'fait',title:'✓ Fait'},{id:'p10',title:'⏰ Dans 10 min'},{id:'p60',title:'⏰ Dans 1 h'}]}]}).catch(function(){});
       LN.addListener('localNotificationActionPerformed',action);
     }catch(e){}
-    canal().catch(function(){}); planifier(true);
+    boutons(); canal().catch(function(){}); planifier(true);
   }
   window.addEventListener('load',function(){ setTimeout(brancher,1200) });
   window.__natifTest={calculer:calculer,planifier:planifier,ST:ST};

@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.63.0
+**Appli Android : les boutons du téléphone disparaissent dans Thêta.** Retour, accueil et applis récentes (◁ ○ □) sont masqués ; glisse le doigt depuis le bas de l'écran pour les revoir quelques secondes. Réglable : Réglages › 📱 Écran du téléphone. Rien ne change sur le web.
+
 ## Nouveautés v3.62.0
 **Notes entre appareils : plus de blocage silencieux.** Sur Jour, Tâches et Notes, un bandeau « 🟡 3 modifications pas encore envoyées à tes autres appareils · Envoyer » apparaît quand la session Google est fermée, que l'accès Drive manque ou que Drive refuse ; un toucher relance l'envoi. L'indicateur n'affiche plus « ✓ Synchronisé » si les notes ne sont pas parties, et donne le jour si ce n'est pas aujourd'hui.
 **Une erreur de Google Agenda ne bloque plus les notes** (agenda supprimé ou refusé, par exemple). « Autoriser » l'accès Drive envoie aussi les notes en attente. Changer l'identifiant Google oublie l'ancien fichier de synchro.

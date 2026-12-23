@@ -136,7 +136,14 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ThetaWidgetPlugin.class);
+        registerPlugin(ThetaEcranPlugin.class);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) ThetaEcranPlugin.appliquer(this);
     }
 
     @Override
