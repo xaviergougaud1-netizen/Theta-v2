@@ -520,7 +520,7 @@ button,.btn,.icon-btn,.chip,.crumb,.chk{transition:background-color .16s ease,bo
 <script>
 'use strict';
 /* ================= Utilitaires ================= */
-const VERSION='3.63.0';
+const VERSION='3.64.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
@@ -624,7 +624,7 @@ function defaults(){
   const tr=f('Travail',null,0,'💼');
   return {tasks:[],events:[],items:[],notes:[],reminders:[],habits:[],ideas:[],loans:[],syncDeletes:[],draft:'',
     folders:[tr,f('Conseil des maîtres',tr.id,3,'🧑‍🏫'),f('Conseil du vendredi',tr.id,5,'🗓️'),f("Conseil d'école",tr.id,1,'🏫'),f('Conseil de cycle',tr.id,4,'🔄'),f('Achat pour la classe',tr.id,6,'🛒'),f('Travaux',null,2,'🔨')],
-    settings:{navPos:'bottom',theme:'dark',accent:'nuit',folderSize:112,tabOrder:['jour','taches','todo','agenda','notes'],dayStart:'08:00',dayEnd:'20:00',defaultDuration:30,eventDuration:30,snapStep:15,agendaZoom:1,
+    settings:{navPos:'bottom',linkUrl:'',linkName:'À faire',linkIcon:'📋',theme:'dark',accent:'nuit',folderSize:112,tabOrder:['jour','taches','todo','agenda','notes'],dayStart:'08:00',dayEnd:'20:00',defaultDuration:30,eventDuration:30,snapStep:15,agendaZoom:1,
       classDays:[1,2,4],classStart:'09:00',classEnd:'16:45',lunchFree:true,lunchStart:'12:15',lunchEnd:'13:00',directionDays:[5],dechargeKw:'décharge',
       clientId:'',calendars:[],targetCal:'primary',pushTasks:true,autoSync:true,driveSync:true,lastSync:null,notif:false,lastBackup:null,bg:'shape',bgShape:'montagnes',bgColor:'auto',bgBright:100,bgVeil:45,bgBlur:0,bgVer:0,font:'system',homeAdd:false,homePhoto:false,homeKeyboard:false,plusMode:'list',palette:'theta',tabIcons:{},navLift:4,mapsKey:'',zone:'',pushReminders:true,driveBackup:true,driveFileId:null,lastDriveBackup:null,syncEvery:2}};
 }
@@ -807,11 +807,13 @@ function applyTheme(){
   $('meta[name=theme-color]').content=P?P[th].bg:(th==='dark'?'#0c0e13':'#eef1f6');
   applyBg();
 }
+const navLinkOk=()=>/^https:\/\/\S+$/i.test(S.settings.linkUrl||''); /* bouton lien de la barre (Réglages) */
 function renderNav(mode){ // micro à gauche de la barre : il dicte selon l'écran affiché (mode du micro de l'écran)
   const cur=sub?'plus':view;
   const P=PALETTES[S.settings.palette], st=k=>P&&P.tabs[k]?`style="--ta:${P.tabs[k][0]};--tb:${P.tabs[k][1]}"`:'';
   const sr=!!SRc();
   $('#nav').innerHTML=`<button id="micBtn" class="navmic ${recOn?'rec':''}" data-a="mic" ${mode?`data-v="${mode}"`:''} ${sr?'':'disabled'} aria-label="${recOn?'Terminer la dictée':'Thêta écoute'}"><span class="ic">${recOn?'⏹':'🎙️'}</span>${recOn?'Stop':'Dicter'}</button>`+S.settings.tabOrder.map(k=>`<button class="${cur===k?'on':''}" ${st(k)} data-a="tab" data-id="${k}"><span class="ic">${tabIcon(k)}</span>${TABS[k][1]}</button>`).join('')
+    +(navLinkOk()?`<button data-a="navLink"><span class="ic">${esc(S.settings.linkIcon||'📋')}</span>${esc(S.settings.linkName||'Lien')}</button>`:'')
     +`<button class="${cur==='plus'?'on':''}" ${st('plus')} data-a="plus"><span class="ic">⋯</span>Plus</button>`;
 }
 function carryOver(){
@@ -1535,6 +1537,7 @@ SUBS.reglages=()=>{
   <div class="srow"><span class="grow">📸 Prendre une photo</span><input type="checkbox" class="sw" data-c="setting" data-f="homePhoto" ${s.homePhoto?'checked':''}></div>
   <div class="srow"><span class="grow">⌨️ Écrire une note</span><input type="checkbox" class="sw" data-c="setting" data-f="homeKeyboard" ${s.homeKeyboard?'checked':''}></div></div>`;
   html+=sec('Onglets et icônes')+`<div class="card"><div class="taborder" id="tabOrder">${s.tabOrder.map((k,i)=>`<div class="tabtile handle" data-id="${k}"><span>${tabIcon(k)}</span><small>${TABS[k][1]}</small>${i===0?'<em>ouverture</em>':''}</div>`).join('')}</div><div class="small muted" style="margin-top:8px">Faites glisser un onglet pour le déplacer. Le premier s'ouvre au démarrage.</div></div>`;
+  html+=`<div class="sub-h">Bouton lien dans la barre</div><div class="card"><label class="fld" style="margin-top:0"><span>Adresse de la page (https://…)</span><input type="url" class="input" data-c="setting" data-f="linkUrl" value="${esc(s.linkUrl||'')}" placeholder="Colle le lien ici" autocomplete="off"></label><div class="row2"><label class="fld"><span>Nom du bouton</span><input type="text" class="input" maxlength="10" data-c="setting" data-f="linkName" value="${esc(s.linkName||'')}"></label><label class="fld"><span>Icône (emoji)</span><input type="text" class="input" maxlength="4" data-c="setting" data-f="linkIcon" value="${esc(s.linkIcon||'')}"></label></div><div class="small muted">Le bouton apparaît à côté de « Plus » dès qu'une adresse est saisie. Vide l'adresse pour le retirer.</div></div>`;
   html+=`<div class="sub-h">Icône de l'application</div>`+`<div class="card"><div class="iconrow">${['jour','taches','todo','agenda'].map(k=>`<button class="icsel ${iconEdit===k?'on':''}" data-a="iconEdit" data-id="${k}"><span>${tabIcon(k)}</span><small>${TABS[k][1]}</small></button>`).join('')}</div>${iconEdit?`<div class="small muted" style="margin:12px 0 2px">Choisis l'icône de « ${TABS[iconEdit][1]} » :</div><div class="iconpick">${(TAB_ICONS[iconEdit]||[]).map(ic=>`<button type="button" class="${tabIcon(iconEdit)===ic?'on':''}" data-a="setTabIcon" data-id="${iconEdit}|${ic}">${ic}</button>`).join('')}</div>`:'<div class="small muted" style="margin-top:10px">Touche une icône pour voir les propositions.</div>'}</div>`;
   const dayChips=(key,pre)=>`<div class="chips">${[[1,'Lun'],[2,'Mar'],[3,'Mer'],[4,'Jeu'],[5,'Ven']].map(([n,l])=>`<button class="chip ${(s[key]||[]).includes(n)?'on':''}" data-a="toggleDay" data-id="${pre}:${n}">${l}</button>`).join('')}</div>`;
   html+=sec('Emploi du temps de l\'école')+`<div class="card"><div class="fld"><span>🏫 Jours de classe</span>${dayChips('classDays','class')}</div><div class="row2"><label class="fld"><span>Début de la classe</span><input type="time" data-c="setting" data-f="classStart" value="${s.classStart||'09:00'}"></label><label class="fld"><span>Fin de la classe</span><input type="time" data-c="setting" data-f="classEnd" value="${s.classEnd||'16:45'}"></label></div><div class="srow"><span class="grow">🍽️ Pause de midi libre</span><input type="checkbox" class="sw" data-c="setting" data-f="lunchFree" ${s.lunchFree!==false?'checked':''}></div><div class="row2"><label class="fld"><span>Début de la pause</span><input type="time" data-c="setting" data-f="lunchStart" value="${s.lunchStart||'12:15'}"></label><label class="fld"><span>Fin de la pause</span><input type="time" data-c="setting" data-f="lunchEnd" value="${s.lunchEnd||'13:00'}"></label></div><div class="fld"><span>🧭 Jours de direction</span>${dayChips('directionDays','dir')}</div><label class="fld"><span>Mot repéré dans l'agenda pour la décharge</span><input type="text" data-c="setting" data-f="dechargeKw" value="${esc(s.dechargeKw||'')}" placeholder="décharge"></label><div class="small muted">Un jour de classe où l'agenda contient un événement avec ce mot devient un jour de direction. Pendant les vacances, il n'y a pas de classe.</div></div>`;
@@ -2788,6 +2791,7 @@ function renderCpCal(){ // mini-calendrier pour cocher plusieurs dates de copie
 const A={
   jourDay(id){ goDay(+id); },
   tab(id){ if(id==='todo') todoFolder=null; if(id==='agenda'){ agMode='mois'; agDay=null; } if(id==='jour'&&view==='jour'&&!sub) jourOff=0; view=id; sub=null; render(); scrollTo(0,0); },
+  navLink(){ if(navLinkOk()) window.open(S.settings.linkUrl,'_blank','noopener'); },
   plus(){ const M=[['search','🔍','Rechercher','search'],...(S.settings.clientId?[['sync','🔄','Synchroniser','syncMenu']]:[]),['rappels','🔔','Rappels'],['habitudes','🔁','Habitudes'],['biblio','📚','Bibliothèques'],['stats','📊','Statistiques'],['google','🔗','Google'],['reglages','⚙️','Réglages']];
     openSheet('Plus',`<div class="menu">${M.map(([k,i,l,a])=>`<button type="button" data-a="${a||'goSub'}" data-id="${k}"><span>${i}</span>${l}</button>`).join('')}</div><p class="small muted" style="text-align:center;margin:12px 0 0">Thêta version ${VERSION} · <button type="button" class="linkbtn" data-a="forceUpdate">Forcer la mise à jour</button></p>${S.settings.lastSync?`<p class="small muted" style="text-align:center;margin:6px 0 0">Dernière synchro Google : ${fmtDate(iso(new Date(S.settings.lastSync)))} à ${hhmm(new Date(S.settings.lastSync))}</p>`:''}`); },
   syncMenu(){ closeSheet(); toast('🔄 Synchronisation…'); sync(true); },
@@ -3130,7 +3134,7 @@ const C={
   setting(el){ const f=el.dataset.f; S.settings[f]=el.type==='checkbox'?el.checked:((f==='defaultDuration'||f==='eventDuration'||f==='snapStep'||f==='agendaZoom')?+el.value:el.value.trim()); save();
     if(f==='zone'){ S.holidays=null; save(); if(S.settings.zone) loadHolidays(true); else render(); }
     if(f==='mapsKey'){ mapsP=null; }
-    if(f==='font'||f==='compactTasks'){ render(); }
+    if(f==='font'||f==='compactTasks'||f==='linkUrl'||f==='linkName'||f==='linkIcon'){ render(); }
     if(f==='clientId'){ tokenClient=null; gTok=null; localStorage.removeItem('theta_v2_gtok'); ['syncFileId','syncDedupAt','driveFileId'].forEach(k=>delete S.settings[k]); save(); /* autre projet Google = autres fichiers Drive visibles */ if(el.value.trim()) loadGIS().catch(()=>{}); render(); }
     if(f==='syncEvery'){ S.settings.syncEvery=+el.value||2; save(); syncTickStart(); }
     if(f==='pushReminders'||f==='rapWho'){ S.reminders.forEach(r=>{ if(r.gid||(remG(r)&&!(r.recur==='none'&&r.done))) r.sync='pending'; }); save(); queueSync(); }

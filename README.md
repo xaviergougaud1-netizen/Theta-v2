@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.64.0
+**Bouton lien dans la barre.** Dans Réglages › Onglets et icônes, colle l'adresse d'une page : un bouton (nom et icône au choix) apparaît à côté de « Plus » et l'ouvre en un toucher. Sans adresse, rien ne change.
+
 ## Nouveautés v3.63.0
 **Appli Android : les boutons du téléphone disparaissent dans Thêta.** Retour, accueil et applis récentes (◁ ○ □) sont masqués ; glisse le doigt depuis le bas de l'écran pour les revoir quelques secondes. Réglable : Réglages › 📱 Écran du téléphone. Rien ne change sur le web.
 
