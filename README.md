@@ -3,6 +3,9 @@
 Web-app personnelle, 100 % locale, hors ligne, installable sur Android.
 
 
+## Nouveautés v3.65.0
+**Agenda : la semaine tient sur un écran.** La grille se resserre à la hauteur du téléphone (toute la journée visible sans faire défiler), les titres passent sur plusieurs lignes, et les créneaux de classe restent en fond sans couper les colonnes. Pince à deux doigts pour agrandir (zoom propre à la vue Semaine). Les tâches de la semaine restent listées en dessous. Réglable : Réglages › Organisation de la journée › « Semaine sur un écran ».
+
 ## Nouveautés v3.64.0
 **Bouton lien dans la barre.** Dans Réglages › Onglets et icônes, colle l'adresse d'une page : un bouton (nom et icône au choix) apparaît à côté de « Plus » et l'ouvre en un toucher. Sans adresse, rien ne change.
 
